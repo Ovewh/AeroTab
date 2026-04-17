@@ -7,8 +7,10 @@ c ******************************************************************************
 c      Here wavelength dependent complex rafractive indices (cref) 
 c      are found from tabulated values for each aerosol component. 
 
+      use aerotab_config
       implicit none
 
+      CHARACTER*256 :: fname
       INTEGER  j, kcomp, ib, iband
       REAL     xlam(31), lam, lamg, nr, nrg, ni, nig
       COMPLEX  crin, cref(5,31)
@@ -35,28 +37,35 @@ c     is taken into account separately in refind.f for bacground modes which
 c     consist of two constituents): 
        if(j.eq.1) then
          if(kcomp.eq.1.or.kcomp.eq.5) then
-           open(10, file='input/suso_gads.inp', status='old') 
+           fname = TRIM(input_dir)//'suso_gads.inp'
+           open(10, file=fname, status='old') 
          elseif(kcomp.eq.2) then
-           open(10, file='input/sot_bond.inp', status='old') 
+           open(10, file=TRIM(input_dir)//'sot_bond.inp', status='old') 
          elseif(kcomp.eq.3.or.kcomp.eq.4) then
-           open(10, file='input/waso_gads.inp', status='old') 
+           fname = TRIM(input_dir)//'waso_gads.inp'
+           open(10, file=fname, status='old') 
          elseif(kcomp.eq.6.or.kcomp.eq.7) then
-            open(10, file='input/mineral_nymix.inp', status='old')
+            fname = TRIM(input_dir)//'mineral_nymix.inp'
+            open(10, file=fname, status='old')
          elseif(kcomp.eq.8.or.kcomp.eq.9.or.kcomp.eq.10) then
-           open(10, file='input/ss_gads.inp', status='old')
+           fname = TRIM(input_dir)//'ss_gads.inp'
+           open(10, file=fname, status='old')
          else
            goto 300
          endif
 c      Refractive indices for added components to be internally mixed 
 c      with the background aerosol:
        elseif(j.eq.2) then
-         open(10, file='input/suso_gads.inp', status='old')
+         fname = TRIM(input_dir)//'suso_gads.inp'
+         open(10, file=fname, status='old')
        elseif(j.eq.3) then
-           open(10, file='input/sot_bond.inp', status='old') 
+           open(10, file=TRIM(input_dir)//'sot_bond.inp', status='old') 
        elseif(j.eq.4) then
-         open(10, file='input/water_gads.inp', status='old')
+         fname = TRIM(input_dir)//'water_gads.inp'
+         open(10, file=fname, status='old')
        elseif(j.eq.5) then ! assumed OC refractive index
-         open(10, file='input/waso_gads.inp', status='old')
+         fname = TRIM(input_dir)//'waso_gads.inp'
+         open(10, file=fname, status='old')
        endif
 
        lamg=0
@@ -91,44 +100,45 @@ c      with the background aerosol:
 !test+ Di Bagio et al. (2017)
       do ist=1,19
        if(ist.eq.1) then
-      open(10, file='CRI_results_Tunisia.txt',status='old') 
+      fname = TRIM(input_dir)//'CRI_results_Tunisia.txt'
        elseif(ist.eq.2) then
-      open(10, file='CRI_results_Taklimakan.txt',status='old')   
+      fname = TRIM(input_dir)//'CRI_results_Taklimakan.txt'
        elseif(ist.eq.3) then
-      open(10, file='CRI_results_SaudiArabia.txt',status='old') 
+      fname = TRIM(input_dir)//'CRI_results_SaudiArabia.txt'
        elseif(ist.eq.4) then
-      open(10, file='CRI_results_Patagonia.txt',status='old') 
+      fname = TRIM(input_dir)//'CRI_results_Patagonia.txt'
        elseif(ist.eq.5) then
-      open(10, file='CRI_results_Niger.txt',status='old') 
+      fname = TRIM(input_dir)//'CRI_results_Niger.txt'
        elseif(ist.eq.6) then
-      open(10, file='CRI_results_Namib-2.txt',status='old') 
+      fname = TRIM(input_dir)//'CRI_results_Namib-2.txt'
        elseif(ist.eq.7) then
-      open(10, file='CRI_results_Namib-1.txt',status='old') 
+      fname = TRIM(input_dir)//'CRI_results_Namib-1.txt'
        elseif(ist.eq.8) then
-      open(10, file='CRI_results_Morocco.txt',status='old') 
+      fname = TRIM(input_dir)//'CRI_results_Morocco.txt'
        elseif(ist.eq.9) then
-      open(10, file='CRI_results_Mauritania.txt',status='old') 
+      fname = TRIM(input_dir)//'CRI_results_Mauritania.txt'
        elseif(ist.eq.10) then
-      open(10, file='CRI_results_Mali.txt',status='old') 
+      fname = TRIM(input_dir)//'CRI_results_Mali.txt'
        elseif(ist.eq.11) then
-      open(10, file='CRI_results_Libya.txt',status='old') 
+      fname = TRIM(input_dir)//'CRI_results_Libya.txt'
        elseif(ist.eq.12) then
-      open(10, file='CRI_results_Kuwait.txt',status='old') 
+      fname = TRIM(input_dir)//'CRI_results_Kuwait.txt'
        elseif(ist.eq.13) then
-      open(10, file='CRI_results_Gobi.txt',status='old') 
+      fname = TRIM(input_dir)//'CRI_results_Gobi.txt'
        elseif(ist.eq.14) then
-      open(10, file='CRI_results_Ethiopia.txt',status='old') 
+      fname = TRIM(input_dir)//'CRI_results_Ethiopia.txt'
        elseif(ist.eq.15) then
-      open(10, file='CRI_results_Bodele.txt',status='old') 
+      fname = TRIM(input_dir)//'CRI_results_Bodele.txt'
        elseif(ist.eq.16) then
-      open(10, file='CRI_results_Australia.txt',status='old') 
+      fname = TRIM(input_dir)//'CRI_results_Australia.txt'
        elseif(ist.eq.17) then
-      open(10, file='CRI_results_Atacama.txt',status='old') 
+      fname = TRIM(input_dir)//'CRI_results_Atacama.txt'
        elseif(ist.eq.18) then
-      open(10, file='CRI_results_Arizona.txt',status='old') 
+      fname = TRIM(input_dir)//'CRI_results_Arizona.txt'
        elseif(ist.eq.19) then
-      open(10, file='CRI_results_Algeria.txt',status='old') 
+      fname = TRIM(input_dir)//'CRI_results_Algeria.txt'
        endif
+      open(10, file=fname, status='old')
       read(10,*)
        do j=1,601
          read(10,*)  lambda(j), nrl(ist,j), nil(ist,j)

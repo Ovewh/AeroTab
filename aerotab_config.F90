@@ -10,7 +10,13 @@ MODULE aerotab_config
 
    PRIVATE
 
-   PUBLIC :: aerotab_config_init, aerotab_config_print
+   PUBLIC :: aerotab_config_init, aerotab_config_print, &
+             cfg_rcoag_so4n, cfg_rcoag_bcn, cfg_rcoag_ocn, &
+             cfg_ismolar, cfg_ismolarh, cfg_Nnatk, &
+             cfg_fcondk, cfg_fcoagk, cfg_faqk, &
+             output_opts, bin_params, hygro_params, &
+             input_dir, output_dir, runlog_file, &
+             kcomp_list, nkcomp
 
    !----------------------------------------------------------------------------
    ! Derived types for complex configurations
@@ -46,25 +52,20 @@ MODULE aerotab_config
    ! Namelist variables
    !----------------------------------------------------------------------------
 
-   ! Physical constants (already in shr_kind_mod, but keep for reference)
-   REAL(SHR_KIND_R8) :: config_pi = SHR_CONST_PI
-   REAL(SHR_KIND_R8) :: config_e  = SHR_CONST_E
-   REAL(SHR_KIND_R8) :: config_eps = SHR_CONST_EPS
-
    ! Coagulation radii (μm)
-   REAL(SHR_KIND_R8) :: rcoag_so4n = 0.025_SHR_KIND_R8
-   REAL(SHR_KIND_R8) :: rcoag_bcn  = 0.025_SHR_KIND_R8
-   REAL(SHR_KIND_R8) :: rcoag_ocn  = 0.06_SHR_KIND_R8
+   REAL(SHR_KIND_R8) :: cfg_rcoag_so4n = 0.025_SHR_KIND_R8
+   REAL(SHR_KIND_R8) :: cfg_rcoag_bcn  = 0.025_SHR_KIND_R8
+   REAL(SHR_KIND_R8) :: cfg_rcoag_ocn  = 0.06_SHR_KIND_R8
 
    ! Smolarkiewicz iterations
-   INTEGER(SHR_KIND_IN) :: ismolar = 2
-   INTEGER(SHR_KIND_IN) :: ismolarh = 3
+   INTEGER(SHR_KIND_IN) :: cfg_ismolar = 2
+   INTEGER(SHR_KIND_IN) :: cfg_ismolarh = 3
 
    ! Mode partitioning (all material added to same mode)
-   REAL(SHR_KIND_R8) :: Nnatk = 1.0_SHR_KIND_R8
-   REAL(SHR_KIND_R8) :: fcondk = 1.0_SHR_KIND_R8
-   REAL(SHR_KIND_R8) :: fcoagk = 1.0_SHR_KIND_R8
-   REAL(SHR_KIND_R8) :: faqk = 1.0_SHR_KIND_R8
+   REAL(SHR_KIND_R8) :: cfg_Nnatk = 1.0_SHR_KIND_R8
+   REAL(SHR_KIND_R8) :: cfg_fcondk = 1.0_SHR_KIND_R8
+   REAL(SHR_KIND_R8) :: cfg_fcoagk = 1.0_SHR_KIND_R8
+   REAL(SHR_KIND_R8) :: cfg_faqk = 1.0_SHR_KIND_R8
 
    ! Output options
    TYPE(output_options_type) :: output_opts = output_options_type( &
@@ -95,22 +96,27 @@ MODULE aerotab_config
       xoc = 0.14_SHR_KIND_R8 &
    )
 
-   ! File paths
+   ! Input/output paths
+   CHARACTER(SHR_KIND_CL) :: input_dir = 'input/'
    CHARACTER(SHR_KIND_CL) :: output_dir = './'
    CHARACTER(SHR_KIND_CL) :: runlog_file = 'runlog.dat'
+
+   ! Kcomp selection for background modes
+   INTEGER(SHR_KIND_IN), DIMENSION(11) :: kcomp_list = (/0,1,2,3,4,5,6,7,8,9,10/)
+   INTEGER(SHR_KIND_IN) :: nkcomp = 11
 
    !----------------------------------------------------------------------------
    ! Namelist declarations
    !----------------------------------------------------------------------------
 
-   NAMELIST /physical_constants/ config_pi, config_e, config_eps
-   NAMELIST /coagulation_params/ rcoag_so4n, rcoag_bcn, rcoag_ocn
-   NAMELIST /smolarkiewicz_params/ ismolar, ismolarh
-   NAMELIST /mode_partitioning/ Nnatk, fcondk, fcoagk, faqk
+   NAMELIST /coagulation_params/ cfg_rcoag_so4n, cfg_rcoag_bcn, cfg_rcoag_ocn
+   NAMELIST /smolarkiewicz_params/ cfg_ismolar, cfg_ismolarh
+   NAMELIST /mode_partitioning/ cfg_Nnatk, cfg_fcondk, cfg_fcoagk, cfg_faqk
    NAMELIST /output_options/ output_opts
    NAMELIST /bin_parameters/ bin_params
    NAMELIST /hygroscopicity_params/ hygro_params
-   NAMELIST /file_paths/ output_dir, runlog_file
+   NAMELIST /file_paths/ input_dir, output_dir, runlog_file
+   NAMELIST /kcomp_selection/ kcomp_list, nkcomp
 
 CONTAINS
 
@@ -141,7 +147,6 @@ CONTAINS
       END IF
 
       ! Read namelists
-      READ(UNIT=nml_unit, NML=physical_constants, IOSTAT=ios)
       READ(UNIT=nml_unit, NML=coagulation_params, IOSTAT=ios)
       READ(UNIT=nml_unit, NML=smolarkiewicz_params, IOSTAT=ios)
       READ(UNIT=nml_unit, NML=mode_partitioning, IOSTAT=ios)
@@ -149,6 +154,7 @@ CONTAINS
       READ(UNIT=nml_unit, NML=bin_parameters, IOSTAT=ios)
       READ(UNIT=nml_unit, NML=hygroscopicity_params, IOSTAT=ios)
       READ(UNIT=nml_unit, NML=file_paths, IOSTAT=ios)
+      READ(UNIT=nml_unit, NML=kcomp_selection, IOSTAT=ios)
 
       CLOSE(UNIT=nml_unit)
 
@@ -166,30 +172,26 @@ CONTAINS
       INTEGER(SHR_KIND_IN), INTENT(IN), OPTIONAL :: unit
 
       INTEGER(SHR_KIND_IN) :: out_unit
+      INTEGER(SHR_KIND_IN) :: i
 
       out_unit = 6  ! Default to stdout
       IF (PRESENT(unit)) out_unit = unit
 
       WRITE(out_unit, *) '=== AeroTab Configuration ==='
-      WRITE(out_unit, *) 'Physical constants:'
-      WRITE(out_unit, *) '  pi = ', config_pi
-      WRITE(out_unit, *) '  e = ', config_e
-      WRITE(out_unit, *) '  eps = ', config_eps
-
       WRITE(out_unit, *) 'Coagulation radii (μm):'
-      WRITE(out_unit, *) '  SO4 = ', rcoag_so4n
-      WRITE(out_unit, *) '  BC = ', rcoag_bcn
-      WRITE(out_unit, *) '  OC = ', rcoag_ocn
+      WRITE(out_unit, *) '  SO4 = ', cfg_rcoag_so4n
+      WRITE(out_unit, *) '  BC = ', cfg_rcoag_bcn
+      WRITE(out_unit, *) '  OC = ', cfg_rcoag_ocn
 
       WRITE(out_unit, *) 'Smolarkiewicz iterations:'
-      WRITE(out_unit, *) '  ismolar = ', ismolar
-      WRITE(out_unit, *) '  ismolarh = ', ismolarh
+      WRITE(out_unit, *) '  ismolar = ', cfg_ismolar
+      WRITE(out_unit, *) '  ismolarh = ', cfg_ismolarh
 
       WRITE(out_unit, *) 'Mode partitioning:'
-      WRITE(out_unit, *) '  Nnatk = ', Nnatk
-      WRITE(out_unit, *) '  fcondk = ', fcondk
-      WRITE(out_unit, *) '  fcoagk = ', fcoagk
-      WRITE(out_unit, *) '  faqk = ', faqk
+      WRITE(out_unit, *) '  Nnatk = ', cfg_Nnatk
+      WRITE(out_unit, *) '  fcondk = ', cfg_fcondk
+      WRITE(out_unit, *) '  fcoagk = ', cfg_fcoagk
+      WRITE(out_unit, *) '  faqk = ', cfg_faqk
 
       WRITE(out_unit, *) 'Output options:'
       WRITE(out_unit, *) '  iopt = ', output_opts%iopt
@@ -214,9 +216,14 @@ CONTAINS
       WRITE(out_unit, *) '  xdst = ', hygro_params%xdst
       WRITE(out_unit, *) '  xoc = ', hygro_params%xoc
 
-      WRITE(out_unit, *) 'File paths:'
+      WRITE(out_unit, *) 'Input/output paths:'
+      WRITE(out_unit, *) '  input_dir = ', TRIM(input_dir)
       WRITE(out_unit, *) '  output_dir = ', TRIM(output_dir)
       WRITE(out_unit, *) '  runlog_file = ', TRIM(runlog_file)
+      WRITE(out_unit, *) 'Kcomp selection:'
+      WRITE(out_unit, '(A,I0)') '  nkcomp = ', nkcomp
+      WRITE(out_unit, '(A)') '  kcomp_list = '
+      WRITE(out_unit, '(11I4)') (kcomp_list(i), i = 1, nkcomp)
 
    END SUBROUTINE aerotab_config_print
 

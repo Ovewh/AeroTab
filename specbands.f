@@ -8,8 +8,10 @@ c ******************************************************************************
 c     Define spectral bands and calculate fractional fluxes in bands that
 c     are to be used in Chandrasekhar averaging of optical parameters
 
+      use aerotab_config
       implicit none
 
+      CHARACTER*256 :: fname
       INTEGER ib, iband, ibm, ibmb, ibme, i, ibcam
       REAL    xlami(32), xlam(31), xlamb(31), xlame(31), fband(31), 
      $ flux(5000), fb(16) 
@@ -253,7 +255,8 @@ c     start and end-band wavelengths in nm
     
 c     Open and read solar fluxes at TOA from xtspec.dat
 
-      open(11,file='input/xtspec.dat', status='old')      
+      fname = TRIM(input_dir)//'xtspec.dat'
+      open(11,file=fname, status='old')      
 
       i=0
       do while(i.lt.5000)

@@ -17,9 +17,8 @@ c     Here the modified dry size distributions for process specific SO4, BC and 
 c     internally mixed with the background aerosol are calculated. 
 ccccc6ccc1ccccccccc2ccccccccc3ccccccccc4ccccccccc5ccccccccc6ccccccccc7cc
 
-      implicit none
-
       use shr_kind_mod
+      implicit none
 
       INTEGER  i, ic, imax, ix, imini, itot, ictot, ictote, 
      $ ismolar, ifaq, j, jmax, jmaxx, k, kcomp, itest, incjmax

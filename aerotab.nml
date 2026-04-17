@@ -1,25 +1,19 @@
-&physical_constants
-config_pi = 3.141592653589793
-config_e = 2.718281828459045
-config_eps = 1.0e-50
-/
-
 &coagulation_params
-rcoag_so4n = 0.025
-rcoag_bcn = 0.025
-rcoag_ocn = 0.06
+cfg_rcoag_so4n = 0.025
+cfg_rcoag_bcn = 0.025
+cfg_rcoag_ocn = 0.06
 /
 
 &smolarkiewicz_params
-ismolar = 2
-ismolarh = 3
+cfg_ismolar = 2
+cfg_ismolarh = 3
 /
 
 &mode_partitioning
-Nnatk = 1.0
-fcondk = 1.0
-fcoagk = 1.0
-faqk = 1.0
+cfg_Nnatk = 1.0
+cfg_fcondk = 1.0
+cfg_fcoagk = 1.0
+cfg_faqk = 1.0
 /
 
 &output_options
@@ -47,6 +41,12 @@ hygro_params%xoc = 0.14
 /
 
 &file_paths
+input_dir = 'input/'
 output_dir = './'
 runlog_file = 'runlog.dat'
+/
+
+&kcomp_selection
+kcomp_list = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
+nkcomp = 11
 /

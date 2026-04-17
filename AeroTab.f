@@ -82,7 +82,7 @@ ccccc6ccc1ccccccccc2ccccccccc3ccccccccc4ccccccccc5ccccccccc6ccccccccc7cc
       INTEGER  kcom, iband, ifile
       INTEGER  i, imax, imini, imaxi, is, icl, ib, ibcam, ictot, kcomp,
      $ kc, ksol, itot, ifbc, ifac, ifaq, irelh, iopt, ismolar, 
-     $ ismolarh, irh, itilp, ifombg, ifbcbg
+     $ ismolarh, irh, itilp, ifombg, ifbcbg, icomp
       INTEGER irelh1, irelh2, ictot1, ictot2, ifac1, 
      $ ifac2, ifbc1, ifbc2, ifaq1, ifaq2, ictote, ictote1, ictote2,
      $ ifombg1, ifombg2, ifbcbg1, ifbcbg2
@@ -134,15 +134,15 @@ c     Initialize configuration from namelist
       call aerotab_config_init('aerotab.nml')
 
 c     Set parameters from configuration
-      rcoag_so4n = rcoag_so4n
-      rcoag_bcn = rcoag_bcn
-      rcoag_ocn = rcoag_ocn
-      ismolar = ismolar
-      ismolarh = ismolarh
-      Nnatk = Nnatk
-      fcondk = fcondk
-      fcoagk = fcoagk
-      faqk = faqk
+      rcoag_so4n = cfg_rcoag_so4n
+      rcoag_bcn = cfg_rcoag_bcn
+      rcoag_ocn = cfg_rcoag_ocn
+      ismolar = cfg_ismolar
+      ismolarh = cfg_ismolarh
+      Nnatk = cfg_Nnatk
+      fcondk = cfg_fcondk
+      fcoagk = cfg_fcoagk
+      faqk = cfg_faqk
       pi = SHR_CONST_PI
       e = SHR_CONST_E
       eps = SHR_CONST_EPS
@@ -189,7 +189,8 @@ c     plus kcomp=0, for the fractal BC(ac) mode (use itot=0). For this mode no
 c     lognormal mode fitting is needed: it is assumed to be hydrophobic and 
 c     therefore not giving any CCN or CDNC contribution.  
 
-      do kcomp=0,10   ! for look-up tables, kcomp=0,10 (only kcomp=1-10 needed for logntilp*.out)
+      do icomp = 1, nkcomp
+        kcomp = kcomp_list(icomp)
 
        if(kcomp.eq.0) then
           itot = 0     ! not subject to added mass by condensation etc.

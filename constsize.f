@@ -10,6 +10,7 @@ c     Define constants and parameters for calculations of size distributions.
 
       use commondefinitions
       use aerotab_config
+      use shr_kind_mod, only: SHR_CONST_PI, SHR_CONST_E
 
       implicit none
 

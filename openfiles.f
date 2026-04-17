@@ -7,10 +7,15 @@ c
 c     Created by Alf Kirkevåg.
 c **********************************************************************************
 
+      use aerotab_config
+
+      implicit none
       integer kcomp, iopt, ib
       logical extradiag
+      character*256 :: fname
 
-       open(999, file='runlog.dat')
+       fname = TRIM(runlog_file)
+       open(999, file=fname, status='unknown')
 
        if(iopt.eq.1) then
 
