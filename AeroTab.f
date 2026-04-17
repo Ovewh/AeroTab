@@ -73,6 +73,8 @@ c     deviation constant. This is described in more detail in the "AeroTab user 
 c     at the NorESM github documentions repository.      
 C ===================================================================================
 
+      use shr_kind_mod
+      use aerotab_config
       
       implicit none
 
@@ -112,47 +114,58 @@ ccccc6ccc1ccccccccc2ccccccccc3ccccccccc4ccccccccc5ccccccccc6ccccccccc7cc
       REAL pi, e, testnumb 
       LOGICAL light, lightconteq, lightrhsub, extradiag
       COMPLEX cref(5,31)
-      PARAMETER  (pi=3.141592654, e=2.718281828)
-      PARAMETER (eps=1.e-50)
 
 c     Assumed radius for coagulating (fine mode) particles in um  
 co      PARAMETER (rcoag_so4n = 0.0118)  ! rk for kcomp=1
 co      PARAMETER (rcoag_bcn  = 0.0118)  ! rk for kcomp=2
 co      PARAMETER (rcoag_ocn  = 0.04)    ! rk for kcomp=3
-      PARAMETER (rcoag_so4n = 0.025)   ! rk for kcomp=1
-      PARAMETER (rcoag_bcn  = 0.025)   ! rk for kcomp=2
-      PARAMETER (rcoag_ocn  = 0.06)    ! rk for kcomp=3
 
 c     Do not modify the following input:
 c     number of iterations in the Smolarkiewicz advection scheme, ismolar, and
 c     a different ismolarh for hygroscopic growth than for dry distributions:
-      PARAMETER  (ismolar=2, ismolarh=3)
+
 c     No aportioning between modes (i.e., all material is added onto the same mode): 
 c     (this is relevant to modify only when this code is part of a larger multimodal
 c     scheme, i.e. for distribution of internally mixed mass onto more than one mode
 c     at the time. The offline code for a multimodal scheme does has not been updated,
-c     and is not part of this AeroTab package).      
-      PARAMETER  (Nnatk=1.0, fcondk=1.0, fcoagk=1.0, faqk=1.0)
+c     and is not part of this package).      
+
+c     Initialize configuration from namelist
+      call aerotab_config_init('aerotab.nml')
+
+c     Set parameters from configuration
+      rcoag_so4n = rcoag_so4n
+      rcoag_bcn = rcoag_bcn
+      rcoag_ocn = rcoag_ocn
+      ismolar = ismolar
+      ismolarh = ismolarh
+      Nnatk = Nnatk
+      fcondk = fcondk
+      fcoagk = fcoagk
+      faqk = faqk
+      pi = SHR_CONST_PI
+      e = SHR_CONST_E
+      eps = SHR_CONST_EPS
 
 c     Modify the following input to create different sets of look-up tables:      
 c     **************************************************************************
 c     Let iopt=1 for optics tables, or iopt=0 for size distribution calculations 
 c     (used in CCN activation in CAM4/5-Oslo and CAM6-Nor with prognostic CDNC):
-      iopt=1
+      iopt = output_opts%iopt
 c     Lognormal mode fitting (itilp=1, iopt=0) --> logntilp*.out, or not:
-      itilp=1-iopt  
+      itilp = output_opts%itilp  
 c     Outout for iopt=1 --> lwkcomp*.out or kcomp*.out, aerodryk*.out, 
 c     aerocomk*.out, and nkcomp*.out (for size distributions for all RH).
 c     SW: ib=29 (ave.=>12) (CAMRT), or
 c     SW: ib=31 (ave.=>14) (RRTMG) (Added November 2013), or
 c     LW: ib=19 (ave.=>16) (RRTMG) (Added November 2013):
-      ib=31
+      ib = output_opts%ib
 c     Use AeroTab light version (light=.true.) or the standard CMIP6 version?
-      light=.false.
+      light = output_opts%light
 c     Take out extra diagnistics for inspection of number and volume size
 c     distributions and optical parameters?
 c      extradiag=.true.
-      extradiag=.false.
+      extradiag = output_opts%extradiag
 c     **************************************************************************
       
 C     Initialization and calculations of look-up tables starts here...       

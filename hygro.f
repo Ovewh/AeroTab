@@ -15,6 +15,7 @@ c     x = soluble_mass_fraction * number_of_ions * osmotic_coefficient
 c       * (mwh2o/molecular_weight) * (density/rhoh2o).
 
       use commondefinitions
+      use aerotab_config
 
       implicit none
 
@@ -24,7 +25,7 @@ c       * (mwh2o/molecular_weight) * (density/rhoh2o).
 
 c     Soot/BC (aerosoltype 2 in CAM5-Oslo), 
 c     a practically hydrophobic component.
-      xbc=5.0e-7 ! This is the value previously used
+      xbc = hygro_params%xbc
       xcam=get_hygroscopicity(AEROSOL_TYPE_BC)
       if(abs((xbc-xcam)/xcam).gt.0.005) then
         write(*,*) 'xbc differs (more than 0.5%) from CAM5-Oslo value.' 
@@ -33,7 +34,7 @@ c     a practically hydrophobic component.
       endif
 
 c     Mineral (aerosoltype 4 in CAM5-Oslo)
-      xdst=0.0693 ! This is the value previously used
+      xdst = hygro_params%xdst
       xcam=get_hygroscopicity(AEROSOL_TYPE_DUST)
       if(abs((xdst-xcam)/xcam).gt.0.005) then
         write(*,*) 'xdst differs (more than 0.5%) from CAM5-Oslo value.' 
@@ -43,7 +44,7 @@ c     Mineral (aerosoltype 4 in CAM5-Oslo)
 
 c     Organic carbon (OC) (aerosoltype 3 in CAM5-Oslo) 
 c     (MIRAGE-based (Ghan et al., 2001) for large RH, ~0.25*ammonium-sulfate)
-      xoc=0.14 ! This is the value previously used
+      xoc = hygro_params%xoc
       xcam=get_hygroscopicity(AEROSOL_TYPE_OM)
       if(abs((xoc-xcam)/xcam).gt.0.005) then
         write(*,*) 'xoc differs (more than 0.5%) from CAM5-Oslo value.' 
@@ -75,15 +76,15 @@ c     to exist only as ammonium sulfate.
 
 c     Ammonium sulphate (aerosoltype 1 in CAM5-Oslo)
 c     (Ghan et al., 2001; RHC and RHD from Tang & Munkelwitz, 1994)
-      xa=0.507 ! This is the value previously used
+      xa = hygro_params%xa
       xcam=get_hygroscopicity(AEROSOL_TYPE_SULFATE)
       if(abs((xa-xcam)/xcam).gt.0.005) then
         write(*,*) 'xa differs (more than 0.5%) from CAM5-Oslo value.' 
         write(*,*) 'Edit xa here or in CAM5-Oslo before continuing.'
         stop
       endif
-      rhca=0.37   ! point of crystallisation (Tang & Munkelwitz, 1994)
-      rhda=0.80   ! point of deliquescence (Tang & Munkelwitz, 1994)
+      rhca = hygro_params%rhca   ! point of crystallisation (Tang & Munkelwitz, 1994)
+      rhda = hygro_params%rhda   ! point of deliquescence (Tang & Munkelwitz, 1994)
       if(rh.ge.rhda) then
         xa=xa    ! value used for cloud activation calculations
       elseif(rh.lt.rhca) then ! below point of crystallization, assume a small but non-zero value

@@ -1,0 +1,52 @@
+&physical_constants
+config_pi = 3.141592653589793
+config_e = 2.718281828459045
+config_eps = 1.0e-50
+/
+
+&coagulation_params
+rcoag_so4n = 0.025
+rcoag_bcn = 0.025
+rcoag_ocn = 0.06
+/
+
+&smolarkiewicz_params
+ismolar = 2
+ismolarh = 3
+/
+
+&mode_partitioning
+Nnatk = 1.0
+fcondk = 1.0
+fcoagk = 1.0
+faqk = 1.0
+/
+
+&output_options
+output_opts%iopt = 1
+output_opts%ib = 31
+output_opts%light = .false.
+output_opts%extradiag = .false.
+/
+
+&bin_parameters
+bin_params%d = 0.1
+bin_params%rmin = 0.001
+bin_params%rmax = 20.0
+bin_params%rhow = 1000.0
+bin_params%rhosv = 1841.0
+/
+
+&hygroscopicity_params
+hygro_params%xa = 0.507
+hygro_params%rhca = 0.37
+hygro_params%rhda = 0.80
+hygro_params%xbc = 5.0e-7
+hygro_params%xdst = 0.0693
+hygro_params%xoc = 0.14
+/
+
+&file_paths
+output_dir = './'
+runlog_file = 'runlog.dat'
+/

@@ -19,6 +19,8 @@ ccccc6ccc1ccccccccc2ccccccccc3ccccccccc4ccccccccc5ccccccccc6ccccccccc7cc
 
       implicit none
 
+      use shr_kind_mod
+
       INTEGER  i, ic, imax, ix, imini, itot, ictot, ictote, 
      $ ismolar, ifaq, j, jmax, jmaxx, k, kcomp, itest, incjmax
       REAL K12in(0:101), Kp12in(0:101), K12ocin(0:101), 
@@ -52,7 +54,8 @@ c     rcmax (and smoothed over this range), from Chuang and Penner (1995).
 c     We have assumed that this range is independent of background aerosol 
       PARAMETER (rcmin=0.05, rcmax=0.2)
 
-      PARAMETER (pi=3.141592654, e=2.718281828 )
+      pi = SHR_CONST_PI
+      e = SHR_CONST_E
 
       Caso4=Cas1+Cas2+Cas3        ! total mass conc. of H2SO4 and (NH4)2SO4
       frcoag=Cas2/Caso4           ! (H2SO4 coagulate)/Caso4 

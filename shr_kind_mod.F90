@@ -15,4 +15,11 @@ MODULE shr_kind_mod
    integer,parameter :: SHR_KIND_CX = 512                    ! extra-long char
    integer,parameter :: SHR_KIND_CXX= 4096                   ! extra-extra-long char
 
+   !----------------------------------------------------------------------------
+   ! Physical constants
+   !----------------------------------------------------------------------------
+   real(SHR_KIND_R8), parameter :: SHR_CONST_PI = 3.14159265358979323846_SHR_KIND_R8
+   real(SHR_KIND_R8), parameter :: SHR_CONST_E  = 2.71828182845904523536_SHR_KIND_R8
+   real(SHR_KIND_R8), parameter :: SHR_CONST_EPS = 1.0e-50_SHR_KIND_R8  ! Small number to avoid division by zero
+
 END MODULE shr_kind_mod

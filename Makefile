@@ -54,6 +54,7 @@ OPTFLAGS=${FCOPT}
 VPATH_TMP:=$(subst ${space},${kolon},${MDL_PTH})
 # Source file names with directories removed
 SRC_LST := shr_kind_mod.F90\
+   aerotab_config.F90\
    commondefinitions.F90\
    AeroTab.f\
    specbands.f\
@@ -226,7 +227,8 @@ clean:
 	rm -f ${MAIN}
 	rm -f core
 	rm -f *.mod
-	rm -f *~	
+	rm -f *~
+	rm -f *.f90	
 
 #This last part includes the dependencies
 #But we only want to do this for options which actually compile something

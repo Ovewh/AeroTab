@@ -9,6 +9,7 @@ c ******************************************************************************
 c     Define constants and parameters for calculations of size distributions.
 
       use commondefinitions
+      use aerotab_config
 
       implicit none
 
@@ -22,14 +23,15 @@ c     Define constants and parameters for calculations of size distributions.
       REAL aunit, boltz, Mair, Msv, Msoa, Mdual, rair, rmol, t0, p0,
      $ Vad, Vadair, Vadsoa 
 
-      PARAMETER  (pi=3.141592654, e=2.718281828)
-
+c     Set constants from configuration
+      pi = SHR_CONST_PI
+      e = SHR_CONST_E
 
 c   character(len=8),public,  dimension(N_AEROSOL_TYPES)  :: aerosol_type_name = &
 c                                 (/"SULFATE ", "BC      ","OM      ", "DUST    ", "SALT    " /)
 c     mass densities (kg/m^3)
-      rhow=1.0e3         ! mass density of water
-      rhosv=1841.0       ! mass density of sulfuric acid, H2SO4
+      rhow = bin_params%rhow         ! mass density of water
+      rhosv = bin_params%rhosv       ! mass density of sulfuric acid, H2SO4
 c     the rest are already defined in CAM5-Oslo
 c      rhos=1769.0        ! mass density of ammonium sulfate, (NH4)2SO4
       rhos=aerosol_type_density(1)
@@ -61,11 +63,11 @@ c      logs13=0.2041   ! base case
       logs0=log10(originalSigma(0))
 
 c     bin-size in log(r) space, d=log(r(i+1))-log(r(i))
-      d=0.1
+      d = bin_params%d
 c     value of imax, which with defined d gives minimum and maximum 
 c     modelled aerosol radius, rmin=0.001 and rmax=20 (or 100) micron: 
 c      imax=1+nint(5.0/d) ! rmax=100
-      imax=1+nint(4.3/d) ! rmax=20
+      imax = bin_params%imax ! rmax=20
 c     index for largest radius in the Mie calculations
       imaxi=imax
 
