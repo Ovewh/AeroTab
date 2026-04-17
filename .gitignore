@@ -1,0 +1,13 @@
+# ignore obj files .d and .o
+
+*.o
+*.d
+*.mod
+# ignore executable files
+*.exe
+*.out
+*.app
+
+makdep
+program
+AeroTab
