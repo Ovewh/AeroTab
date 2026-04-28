@@ -73,24 +73,24 @@ program AeroTab   ! Program for making Aerosol look-up tables for CAM5-Oslo
 !     at the NorESM github documentions repository.      
 ! ===================================================================================
 
-use shr_kind_mod
+use shr_kind_mod, only: SHR_KIND_IN, SHR_KIND_R8, SHR_CONST_PI, SHR_CONST_E, SHR_CONST_EPS
 use aerotab_config
 
 implicit none
 
 !cccc6ccc1ccccccccc2ccccccccc3ccccccccc4ccccccccc5ccccccccc6ccccccccc7cc
-INTEGER  kcom, iband, ifile
-INTEGER  i, imax, imini, imaxi, is, icl, ib, ibcam, ictot, kcomp, &
+INTEGER(SHR_KIND_IN)  kcom, iband, ifile
+INTEGER(SHR_KIND_IN)  i, imax, imini, imaxi, is, icl, ib, ibcam, ictot, kcomp, &
      & kc, ksol, itot, ifbc, ifac, ifaq, irelh, iopt, ismolar, &
      & ismolarh, irh, itilp, ifombg, ifbcbg, icomp
-INTEGER irelh1, irelh2, ictot1, ictot2, ifac1, &
+INTEGER(SHR_KIND_IN) irelh1, irelh2, ictot1, ictot2, ifac1, &
      & ifac2, ifbc1, ifbc2, ifaq1, ifaq2, ictote, ictote1, ictote2, &
      & ifombg1, ifombg2, ifbcbg1, ifbcbg2
-REAL r(0:100), rp(0:100), fki(-1:100), fracdim(0:100), &
+REAL(SHR_KIND_R8) r(0:100), rp(0:100), fki(-1:100), fracdim(0:100), &
      & dndlrk0(0:100), dndlrk(0:100), dndlrkny(0:100), &
      & vbci(0:100), voci(0:100), vsi(0:100), vai(0:100), vssol(0:100), &
      & vbcsol(0:100), vocsol(0:100), vasol(0:100), vw(0:100) 
-REAL rk, rkny, rknywet, r0, rbcn, rcoag, d, ntot, Nnatk, Nnat, &
+REAL(SHR_KIND_R8) rk, rkny, rknywet, r0, rbcn, rcoag, d, ntot, Nnatk, Nnat, &
      & fcondk, fcoagk, faqk, logsk, logs0, &
      & rhos, rhosv, rhoc2, rhobc, rhooc, rhob, rhow, th, mfv, diff, &
      & Cac, Cabc, Caoc, Cas1, Cas2, Cas3, Caso4, Ctot, Cdry, dCtot, cat, &
@@ -100,18 +100,18 @@ REAL rk, rkny, rknywet, r0, rbcn, rcoag, d, ntot, Nnatk, Nnat, &
      & cintsc125, cintsa125, cintbc125, cintoc125, aaero, aaeros, &
      & aaerol, vaero, vaeros, vaerol, bclt05, bcgt125, lambda, alpha, &
      & fombg, vombg, fbcbg, vbcbg, eps
-REAL frombg(6), frbcbg(6)
-REAL catote(16), catot(6), frac(6), frabc(6), fraq(6), relh(10)
-REAL omega(31), gass(31), bext(31), babs(31), kext(31)
-REAL xlam(31), xlami(32), xlamb(31), xlame(31), &
+REAL(SHR_KIND_R8) frombg(6), frbcbg(6)
+REAL(SHR_KIND_R8) catote(16), catot(6), frac(6), frabc(6), fraq(6), relh(10)
+REAL(SHR_KIND_R8) omega(31), gass(31), bext(31), babs(31), kext(31)
+REAL(SHR_KIND_R8) xlam(31), xlami(32), xlamb(31), xlame(31), &
      & fband(31), fb(16)
-REAL Ctot0, Dm(0:100), Dmp(0:100), K12(0:101), Kp12(0:101), &
+REAL(SHR_KIND_R8) Ctot0, Dm(0:100), Dmp(0:100), K12(0:101), Kp12(0:101), &
      & K12oc(0:101), Kp12oc(0:101), K12so4(0:101), Kp12so4(0:101), &
      & Ctotnull                               
-REAL rcoag_so4n, rcoag_bcn, rcoag_ocn
-REAL xbc, xdst, xoc, xs, xa, xss, rhda, rhca, rhdss, rhcss
-REAL diffsoa, thsoa, mfvsoa, Dmsoa(0:100), Dmpsoa(0:100)
-REAL pi, e, testnumb 
+REAL(SHR_KIND_R8) rcoag_so4n, rcoag_bcn, rcoag_ocn
+REAL(SHR_KIND_R8) xbc, xdst, xoc, xs, xa, xss, rhda, rhca, rhdss, rhcss
+REAL(SHR_KIND_R8) diffsoa, thsoa, mfvsoa, Dmsoa(0:100), Dmpsoa(0:100)
+REAL(SHR_KIND_R8) pi, e, testnumb 
 LOGICAL light, lightconteq, lightrhsub, extradiag
 COMPLEX cref(5,31)
 

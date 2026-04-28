@@ -1,4 +1,6 @@
-!cccc6ccc1ccccccccc2ccccccccc3ccccccccc4ccccccccc5ccccccccc6ccccccccc7cc
+
+
+
 subroutine chandrav (ib, xlam, xlamb, xlame, fband, fb, &
      &                     omega, gass, bext, omch, gch, bch)
 
@@ -8,11 +10,11 @@ subroutine chandrav (ib, xlam, xlamb, xlame, fband, fb, &
 
 !     Here Chandrasekhar averaged optical parameters are calculated 
 !     for the wavelength bands, ibm (each covering several iband's) 
-
+use shr_kind_mod, only: SHR_KIND_IN, SHR_KIND_R8
 implicit none
 
-integer i, iband, ib, ibm, ibmb, ibme 
-real    xlam(31), xlamb(31), xlame(31), fband(31), omega(31), &
+integer(SHR_KIND_IN) i, iband, ib, ibm, ibmb, ibme 
+real(SHR_KIND_R8)    xlam(31), xlamb(31), xlame(31), fband(31), omega(31), &
      &  gass(31), bext(31), omch(16), gch(16), bch(16), fb(16)
 
 
@@ -149,11 +151,13 @@ end
 subroutine chsub (ibm, ibmb, ibme, fb, fband, &
      &            omega, gass, bext, omch, gch, bch)
 
+use shr_kind_mod, only: SHR_KIND_IN, SHR_KIND_R8
+
 implicit none
 
-integer iband, ibm, ibmb, ibme 
-real    fband(31), omega(31), gass(31), bext(31)
-real    fb(16), omch(16), gch(16), bch(16)
+integer(SHR_KIND_IN) iband, ibm, ibmb, ibme 
+real(SHR_KIND_R8)    fband(31), omega(31), gass(31), bext(31)
+real(SHR_KIND_R8)    fb(16), omch(16), gch(16), bch(16)
 
 do iband = ibmb, ibme
   omch(ibm)=omch(ibm)+omega(iband)*fband(iband)

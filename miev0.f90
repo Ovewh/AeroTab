@@ -1140,7 +1140,7 @@ COMPLEX FUNCTION  CONFRA( N, ZINV )
 INTEGER   N
 COMPLEX   ZINV
 COMPLEX   CAK, CAPT, CDENOM, CDTD, CNUMER, CNTN
-DATA  EPS1 / 1.E - 2 /, EPS2 / 1.E - 8 /
+DATA  EPS1 / 1.E-2 /, EPS2 / 1.E-8 /
 DATA  MAXIT / 10000 /
 !
 !                                      *** REF. 1, EQS. 25A, 27

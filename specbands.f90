@@ -280,8 +280,9 @@ do ibm = 1,9
 enddo
 
 !     calculate band solar fluxes
+!     cap upper index at 5000 (size of flux array; data only covers up to 5000 nm)
 do iband = 1, 31
-  do i = int(xlamb(iband)), int(xlame(iband))
+  do i = int(xlamb(iband)), min(int(xlame(iband)), 5000)
     fband(iband) = fband(iband) + flux(i) 
   enddo
 enddo

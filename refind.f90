@@ -1,8 +1,7 @@
 
- subroutine refind (lambda, i, ib, iband, cref, crin, kcomp, 
-!soa     $   vbcsol, vocsol, vssol, vasol, vw, fki, r, rbcn, fracdim)
+subroutine refind (lambda, i, ib, iband, cref, crin, kcomp, &
    vbcsol, vocsol, vssol, vasol, vw, vombg, vbcbg, &
-     &   fki, r, rbcn, fracdim)
+   fki, r, rbcn, fracdim)
 
 ! **********************************************************************************
 !     Created by Alf Kirkevåg.
@@ -40,36 +39,33 @@ if(kcomp.ge.1.and.kcomp.le.10) then     ! BC in background should also be treate
 !       component (SO4, OC, BC, mineral or seasalt), where (tabrefind.f):
 !       1=background, 2=sulfate, 3=BC, 4=water, 5=OC
  if(kcomp.eq.2) then  ! Aitken mode BC background
-  crin0=(vssol(i)*cref(2,iband)+vocsol(i)*cref(5,iband)    ! All internally mixed constituents except BC: &
-     &       +vw(i)*cref(4,iband))                               ! using the &
+  crin0=(vssol(i)*cref(2,iband)+vocsol(i)*cref(5,iband) &    ! All internally mixed constituents except BC:
+     &       +vw(i)*cref(4,iband)) &                              ! using the
      &       /(vssol(i)+vocsol(i)+vw(i))                         ! volume mixing rule.
-!soa        crina=cref(1,iband)                                      ! BC in the background.
   crina=crefbg                                             ! (only) BC in the background
-  crin2=crin0*crin0*(crina*crina+2*crin0*crin0             ! All internally mixed constituents: &
-     &       +2*vasol(i)*(crina*crina-crin0*crin0))              ! using the &
-     &       /(crina*crina+2*crin0*crin0-vasol(i)                ! Maxwell Garnett &
+  crin2=crin0*crin0*(crina*crina+2*crin0*crin0 &              ! All internally mixed constituents:
+     &       +2*vasol(i)*(crina*crina-crin0*crin0)) &            ! using the
+     &       /(crina*crina+2*crin0*crin0-vasol(i) &              ! Maxwell Garnett
      &       *(crina*crina-crin0*crin0))                         ! mixing rule.
 !soa
  elseif(kcomp.eq.4) then  ! Aitken mode OM&BC background
-  crin0=(vssol(i)*cref(2,iband)+vocsol(i)*cref(5,iband)    ! All internally mixed constituents except BC: &
-     &       +vasol(i)*(1.0-vbcbg)*cref(5,iband)                 ! (non-BC background contribution) &
-     &       +vw(i)*cref(4,iband))                               ! using the &
+  crin0=(vssol(i)*cref(2,iband)+vocsol(i)*cref(5,iband) &    ! All internally mixed constituents except BC:
+     &       +vasol(i)*(1.0-vbcbg)*cref(5,iband) &               ! (non-BC background contribution)
+     &       +vw(i)*cref(4,iband)) &                              ! using the
      &       /(vssol(i)+vocsol(i)+vasol(i)*(1.0-vbcbg)+vw(i))    ! volume mixing rule.
   crina=cref(3,iband)                                      ! BC (only in the background)
-  crin2=crin0*crin0*(crina*crina+2*crin0*crin0             ! All internally mixed constituents: &
-     &       +2*vasol(i)*vbcbg*(crina*crina-crin0*crin0))        ! using the &
-     &       /(crina*crina+2*crin0*crin0-vasol(i)*vbcbg          ! Maxwell Garnett &
+  crin2=crin0*crin0*(crina*crina+2*crin0*crin0 &              ! All internally mixed constituents:
+     &       +2*vasol(i)*vbcbg*(crina*crina-crin0*crin0)) &      ! using the
+     &       /(crina*crina+2*crin0*crin0-vasol(i)*vbcbg &        ! Maxwell Garnett
      &       *(crina*crina-crin0*crin0))                         ! mixing rule.
-!soa
  else  ! non-BC background constituents
-  crin0=(vssol(i)*cref(2,iband)+vocsol(i)*cref(5,iband)    ! All internally mixed constituents except BC:
-!soa     $       +vasol(i)*cref(1,iband)+vw(i)*cref(4,iband))        ! using the 
-       +vasol(i)*crefbg+vw(i)*cref(4,iband))               ! using the &
+  crin0=(vssol(i)*cref(2,iband)+vocsol(i)*cref(5,iband) &    ! All internally mixed constituents except BC:
+     &       +vasol(i)*crefbg+vw(i)*cref(4,iband)) &             ! using the
      &       /(vssol(i)+vocsol(i)+vasol(i)+vw(i))                ! volume mixing rule.
   crina=cref(3,iband)                                      ! Added BC (not BC in the background).
-  crin2=crin0*crin0*(crina*crina+2*crin0*crin0             ! All internally mixed constituents: &
-     &       +2*vbcsol(i)*(crina*crina-crin0*crin0))             ! using the &
-     &       /(crina*crina+2*crin0*crin0-vbcsol(i)               ! Maxwell Garnett &
+  crin2=crin0*crin0*(crina*crina+2*crin0*crin0 &              ! All internally mixed constituents:
+     &       +2*vbcsol(i)*(crina*crina-crin0*crin0)) &           ! using the
+     &       /(crina*crina+2*crin0*crin0-vbcsol(i) &             ! Maxwell Garnett
      &       *(crina*crina-crin0*crin0))                         ! mixing rule.
  endif
   crin=csqrt(crin2)

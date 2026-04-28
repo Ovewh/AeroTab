@@ -43,14 +43,14 @@ LOGICAL  iband11, iband16, iband440, iband500, iband670, iband870
 LOGICAL  iband550, extradiag
 REAL fombg, vombg, vbcbg, fbcbg
 
-perf t =.false. &
-     &t=1.0e-6 &
-     &g =.false. &
-     &g=0 &
-     &0 &
-     &n(1,1)=0 &
-     &1)=.true. &
-     &2)=.true.
+PERFCT = .false.
+MIMCUT = 1.0e-6
+ANYANG = .false.
+NUMANG = 0
+NMOM = 0
+IPOLZN(1,1) = 0
+PRNT(1) = .true.
+PRNT(2) = .true.
 !test
 !	anyang =.true.
 !	numang=21

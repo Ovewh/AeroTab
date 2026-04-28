@@ -56,30 +56,30 @@ VPATH_TMP:=$(subst ${space},${kolon},${MDL_PTH})
 SRC_LST := shr_kind_mod.F90\
    aerotab_config.F90\
    commondefinitions.F90\
-   AeroTab.f\
-   specbands.f\
-   constsize.f\
-   hygro.f\
-   tableinfo.f\
-   openfiles.f\
-   modepar.f\
-   drydist.f\
-   conteq.f\
-   conteqlight.f\
-   sizemie.f\
-   chandrav.f\
-   tabrefind.f\
-   refind.f\
-   miev0.f\
-   coagsub.f\
-   condsub.f\
-   rhsub.f\
-   rhsublight.f\
-   koehler.f\
-   mixsub.f\
-   smolar.f\
-   modetilp.f\
-   modetilplight.f
+   AeroTab.f90\
+   specbands.f90\
+   constsize.f90\
+   hygro.f90\
+   tableinfo.f90\
+   openfiles.f90\
+   modepar.f90\
+   drydist.f90\
+   conteq.f90\
+   conteqlight.f90\
+   sizemie.f90\
+   chandrav.f90\
+   tabrefind.f90\
+   refind.f90\
+   miev0.f90\
+   coagsub.f90\
+   condsub.f90\
+   rhsub.f90\
+   rhsublight.f90\
+   koehler.f90\
+   mixsub.f90\
+   smolar.f90\
+   modetilp.f90\
+   modetilplight.f90
 
 # Prepend -I to use for compiler argument 
 #include directories to search for #included files
@@ -228,7 +228,7 @@ clean:
 	rm -f core
 	rm -f *.mod
 	rm -f *~
-	rm -f *.f90	
+	rm -f aerotab_config.f90 commondefinitions.f90 shr_kind_mod.f90
 
 #This last part includes the dependencies
 #But we only want to do this for options which actually compile something
