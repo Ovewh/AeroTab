@@ -250,43 +250,30 @@ call tableinfo (kcomp, xbc, xdst, xoc, xs, xa, xss, relh, &
      & itilp)
 
 
-!          Editable input values    ! Full range for look-up tables
-!               relh is RH given as a fraction
-          irelh1 = 1          ! 1 - 10   Note:
-          irelh2 = 10         ! 1 - 10   no loop if iopt=0
+!          Loop bounds for look-up table index loops (configurable via aerotab.nml &loop_bounds)
+          irelh1  = cfg_irelh1
+          irelh2  = cfg_irelh2
 
-!               fombg is mass fractions of OM in the background 
-          ifombg1 = 1         ! 1 - 6    Note:
-          ifombg2 = 6         ! 1 - 6    loop only for kcomp=1
+          ifombg1 = cfg_ifombg1
+          ifombg2 = cfg_ifombg2
 
-!               fbcbg is mass fractions of BC in the background 
-          ifbcbg1 = 1         ! 1 - 6    Note:
-          ifbcbg2 = 6         ! 1 - 6    loop only for kcomp=4
+          ifbcbg1 = cfg_ifbcbg1
+          ifbcbg2 = cfg_ifbcbg2
 
-!               ctot is added mass to be internally mixed with the
-!               background modes for kcomp=5-10
-          ictot1 = 1          ! 1 - 6    Note: loop over       
-          ictot2 = 6          ! 1 - 6    ictot OR ictote
+          ictot1  = cfg_ictot1
+          ictot2  = cfg_ictot2
 
-!               ctote is added mass to be internally mixed with the
-!               background modes for kcomp=1-4
-          ictote1 = 1         ! 1 - 16   Note: loop over ictot      
-          ictote2 = 16        ! 1 - 16   OR ictote, not both
+          ictote1 = cfg_ictote1
+          ictote2 = cfg_ictote2
 
-!               fac is added OM+BC to total mass fractiom to be internally mixed
-!               with the background modes for kcomp=1-10                
-          ifac1 = 1           ! 1 - 6    Note:
-          ifac2 = 6           ! 1 - 6    no loop if kcomp=0
+          ifac1   = cfg_ifac1
+          ifac2   = cfg_ifac2
 
-!               fbc is added BC to OM&BC mass fractiom to be internally mixed
-!               with the background modes for kcomp=5-10                
-          ifbc1 = 1           ! 1 - 6    Note:
-          ifbc2 = 6           ! 1 - 6    no loop if kcomp=0-4
+          ifbc1   = cfg_ifbc1
+          ifbc2   = cfg_ifbc2
 
-!               faq is added wet-phase to total SO4 mass fractiom to be internally mixed
-!               with the background modes for kcomp=1-10                
-          ifaq1 = 1           ! 1 - 6    Note:
-          ifaq2 = 6           ! 1 - 6    no loop if kcomp=0-3
+          ifaq1   = cfg_ifaq1
+          ifaq2   = cfg_ifaq2
 
 !               Do not edit the following (default) input values! (it's safer to edit the do loops)
           if(iopt.eq.0) then  ! no RH loop, w e only need the new dry aerosol sizes
@@ -339,8 +326,8 @@ call tableinfo (kcomp, xbc, xdst, xoc, xs, xa, xss, relh, &
 !             note that not all combinations are allowed (or taken into account, see above)                 
 
 
-         do 540 irelh = irelh1, irelh2
-!              do 540 irelh = 1,1
+         do irelh = irelh1, irelh2
+!              do irelh = 1,1
 
 !              relative humidity:
          rh=relh(irelh)
@@ -358,25 +345,25 @@ call tableinfo (kcomp, xbc, xdst, xoc, xs, xa, xss, relh, &
           call hygro (rh, xbc, xdst, xoc, xs, xa, xss, &
      &                      rhda, rhca, rhdss, rhcss)
 
-        do 540 ifombg = ifombg1, ifombg2
-!              do 540 ifombg = 1,1
+        do ifombg = ifombg1, ifombg2
+!              do ifombg = 1,1
          if(ifombg.gt.1.and.kcomp.ne.1) then
            write(*,*) "Error: ifombg > 1 only for kcomp=1"  
            stop   
          endif
 
-        do 540 ifbcbg = ifbcbg1, ifbcbg2
-!              do 540 ifbcbg = 1,1
+        do ifbcbg = ifbcbg1, ifbcbg2
+!              do ifbcbg = 1,1
          if(ifbcbg.gt.1.and.kcomp.ne.4) then
            write(*,*) "Error: ifbcbg > 1 only for kcomp=4"  
            stop   
          endif
 
 
-      do 540 ictot  = ictot1, ictot2
-!            do 540 ictot = 1,1
-      do 540 ictote = ictote1, ictote2
-!           do 540 ictote = 1,1
+      do ictot  = ictot1, ictot2
+!            do ictot = 1,1
+      do ictote = ictote1, ictote2
+!           do ictote = 1,1
        if(ictote.gt.1.and.(kcomp.eq.0.or.kcomp.gt.4)) then
          write(*,*) "Error: ictote > 1 only for kcomp=1-4"  
          stop   
@@ -386,23 +373,23 @@ call tableinfo (kcomp, xbc, xdst, xoc, xs, xa, xss, relh, &
          stop   
        endif
 
-    do 540 ifac = ifac1, ifac2
-!          do 540 ifac = 1,1
+    do ifac = ifac1, ifac2
+!          do ifac = 1,1
      if(ictot.gt.1.and.(kcomp.le.4)) then
        write(*,*) "Error: ifac > 1 only for kcomp>4"  
        stop   
      endif
 
 
-  do 540 ifbc = ifbc1, ifbc2
-!        do 540 ifbc = 1,1
+  do ifbc = ifbc1, ifbc2
+!        do ifbc = 1,1
    if(ictot.gt.1.and.(kcomp.le.4)) then
      write(*,*) "Error: ifbc > 1 only for kcomp>4"  
      stop   
    endif
 
-do 540 ifaq = ifaq1, ifaq2
-!      do 540 ifaq = 1,1
+do ifaq = ifaq1, ifaq2
+!      do ifaq = 1,1
   if(ictot.gt.1.and.(kcomp.le.3)) then
     write(*,*) "Error: ifaq > 1 only for kcomp>3"  
     stop   
@@ -659,7 +646,14 @@ endif
 
 endif  ! iopt
 
-540 continue  ! ifaq, ifbc, ifac, ictot/ictote, ifombg, ifbcbg, irelh
+enddo  ! ifaq
+  enddo  ! ifbc
+    enddo  ! ifac
+      enddo  ! ictote
+      enddo  ! ictot
+        enddo  ! ifbcbg
+        enddo  ! ifombg
+         enddo  ! irelh
 
 enddo  ! kcomp
 

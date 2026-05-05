@@ -19,9 +19,11 @@ use aerotab_config
 
 implicit none
 
-REAL rh, rhda, rhca, rhdss, rhcss
-REAL x, xbc, xoc, xs, xa, xss, xdst, xcam
-REAL get_hygroscopicity
+REAL, intent(in)  :: rh
+REAL, intent(out) :: xbc, xdst, xoc, xs, xa, xss
+REAL, intent(out) :: rhda, rhca, rhdss, rhcss
+REAL              :: x, xcam
+REAL              :: get_hygroscopicity
 
 !     Soot/BC (aerosoltype 2 in CAM5-Oslo), 
 !     a practically hydrophobic component.

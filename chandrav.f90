@@ -13,9 +13,11 @@ subroutine chandrav (ib, xlam, xlamb, xlame, fband, fb, &
 use shr_kind_mod, only: SHR_KIND_IN, SHR_KIND_R8
 implicit none
 
-integer(SHR_KIND_IN) i, iband, ib, ibm, ibmb, ibme 
-real(SHR_KIND_R8)    xlam(31), xlamb(31), xlame(31), fband(31), omega(31), &
-     &  gass(31), bext(31), omch(16), gch(16), bch(16), fb(16)
+integer(SHR_KIND_IN), intent(in) :: ib
+integer(SHR_KIND_IN)             :: i, iband, ibm, ibmb, ibme
+real(SHR_KIND_R8), intent(in)    :: xlam(31), xlamb(31), xlame(31), fband(31), fb(16)
+real(SHR_KIND_R8), intent(in)    :: omega(31), gass(31), bext(31)
+real(SHR_KIND_R8), intent(out)   :: omch(16), gch(16), bch(16)
 
 
  if(ib.eq.31) then
@@ -155,9 +157,11 @@ use shr_kind_mod, only: SHR_KIND_IN, SHR_KIND_R8
 
 implicit none
 
-integer(SHR_KIND_IN) iband, ibm, ibmb, ibme 
-real(SHR_KIND_R8)    fband(31), omega(31), gass(31), bext(31)
-real(SHR_KIND_R8)    fb(16), omch(16), gch(16), bch(16)
+integer(SHR_KIND_IN), intent(in)    :: ibm, ibmb, ibme
+integer(SHR_KIND_IN)                :: iband
+real(SHR_KIND_R8), intent(in)       :: fband(31), omega(31), gass(31), bext(31)
+real(SHR_KIND_R8), intent(in)       :: fb(16)
+real(SHR_KIND_R8), intent(inout)    :: omch(16), gch(16), bch(16)
 
 do iband = ibmb, ibme
   omch(ibm)=omch(ibm)+omega(iband)*fband(iband)

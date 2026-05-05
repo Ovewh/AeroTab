@@ -6,9 +6,12 @@ subroutine smolar (ismolar, imax, d, dncny, dip)
 
 implicit none
 
-INTEGER i, imax, ismolar, it
-REAL d, eps, dip(0:100), dad(0:100), &
-     & dncny(0:100), dncinc(100)
+INTEGER, intent(in)    :: ismolar, imax
+INTEGER                :: i, it
+REAL, intent(in)       :: d
+REAL, intent(in)       :: dip(0:100)
+REAL, intent(inout)    :: dncny(0:100)
+REAL                   :: dad(0:100), dncinc(100), eps
 PARAMETER (eps=1.e-50)
 
 do i=0,imax

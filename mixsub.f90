@@ -13,12 +13,16 @@ subroutine mixsub (frr0, itot, faq, Mw, rhow, &
 
 implicit none
 
-INTEGER itot, i, kcomp
-REAL rhow, rhosl, ai, Mw, Ms, frh, frr0, x, xws, xss, xbc, xoc, &
-     & xs, xa, xm, rh, vsk(0:10000), vbck(0:10000), vock(0:10000), &
-     & xwaso, xdst, xbg, faq
-REAL rhda, rhca, rhdss, rhcss
-REAL vombg, vbcbg
+INTEGER, intent(in)    :: itot, i, kcomp
+REAL, intent(in)       :: frr0, faq, Mw
+REAL, intent(in)       :: rhow
+REAL, intent(in)       :: vsk(0:10000), vbck(0:10000), vock(0:10000)
+REAL, intent(in)       :: vombg, vbcbg
+REAL, intent(in)       :: rh
+REAL, intent(in)       :: xbc, xdst, xoc, xs, xa, xss
+REAL, intent(in)       :: rhda, rhca, rhdss, rhcss
+REAL, intent(out)      :: x
+REAL                   :: rhosl, ai, Ms, frh, xws, xm, xwaso, xbg
 
 !     Set the hygroscopicity of the background aerosol 
 if(kcomp.eq.1) then

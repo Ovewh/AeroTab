@@ -121,7 +121,7 @@ do iband = 1, ib
 !       the gross optical parameters for an aerosol mode is found by
 !       integrating over all particle radii (for each wavelength)  
 !        write(*,*) 'imin, imax =', imin, imax
-  do 1000 i=imin,imax   ! intergration over size
+  do i=imin,imax   ! intergration over size
 
     xx(1)=2*pi*r(i)/xlam(iband)
 
@@ -236,7 +236,7 @@ do iband = 1, ib
       endif
     endif    ! itot (0 or 1)
 
-1000   continue   ! intergration over size
+  enddo   ! intergration over size
 
 !        if(iband550) then 
 !          write(*,*) 'betae, backsc =', betae, backsc 

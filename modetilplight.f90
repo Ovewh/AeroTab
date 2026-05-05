@@ -12,8 +12,8 @@ subroutine modetilplight (cat,fac,fabc,faq,kcomp,rkny,logsk)
 
 implicit none
 
-INTEGER  kcomp
-REAL     logsk, rkny, cat, fac, fabc, faq
+INTEGER, intent(in)  :: kcomp
+REAL, intent(in)     :: logsk, rkny, cat, fac, fabc, faq
 
 !
 !      Here comes the logntilp*.out look-up tables:

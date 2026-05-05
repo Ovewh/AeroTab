@@ -13,10 +13,13 @@ subroutine drydist(kcomp, Nnat, imini, imax, d, r, rk, &
 
 implicit none
 
-INTEGER kcomp, i, imini, imax
-REAL d, rk, logsk, nk, ntot, Nnat, rhob, bcint, pi, Ctot, dCtot 
-REAL logs0
-REAL r(0:100), dndlrk(0:100)
+INTEGER, intent(in)    :: kcomp, imini, imax
+INTEGER                :: i
+REAL, intent(in)       :: d, rk, logsk, Nnat, rhob, bcint, pi, logs0
+REAL, intent(out)      :: ntot, Ctot
+REAL, intent(in)       :: r(0:100)
+REAL, intent(out)      :: dndlrk(0:100)
+REAL                   :: nk, dCtot
 
 ntot=0.0
 do i=0,imax

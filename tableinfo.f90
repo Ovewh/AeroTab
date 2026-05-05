@@ -17,9 +17,10 @@ use commondefinitions
 
 implicit none
 
-INTEGER kcomp, ib, ibcam, itilp, i, iu, iumax, iunr(3)
-REAL xbc, xoc, xs, xa, xss, xdst
-REAL relh(10), catote(16), catot(6), fac(6), fbc(6), faq(6), &
+INTEGER, intent(in) :: kcomp, ib, ibcam, itilp
+INTEGER             :: i, iu, iumax, iunr(3)
+REAL, intent(in)    :: xbc, xoc, xs, xa, xss, xdst
+REAL, intent(in)    :: relh(10), catote(16), catot(6), fac(6), fbc(6), faq(6), &
      & fombg(6), fbcbg(6)
 
 if(itilp.eq.1) then

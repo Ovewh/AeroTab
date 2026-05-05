@@ -11,9 +11,11 @@ use aerotab_config
 implicit none
 
 CHARACTER*256 :: fname
-INTEGER  j, kcomp, ib, iband
-REAL     xlam(31), lam, lamg, nr, nrg, ni, nig
-COMPLEX  crin, cref(5,31)
+INTEGER, intent(in)  :: kcomp, ib
+INTEGER              :: j, iband
+REAL, intent(in)     :: xlam(31)
+REAL                 :: lam, lamg, nr, nrg, ni, nig
+COMPLEX, intent(out) :: cref(5,31)
 
 !DiBagio-test+
 INTEGER  ilam, ist
@@ -30,7 +32,7 @@ enddo
 
   do iband = 1, ib
 
-do 300 j=1,5
+do j=1,5
 
 !     Refractive indices for background aerosol components (internal mixing
 !     is taken into account separately in refind.f for bacground modes which
@@ -51,7 +53,7 @@ do 300 j=1,5
      fname = TRIM(input_dir)//'ss_gads.inp'
      open(10, file=fname, status='old')
    else
-     goto 300
+     cycle
    endif
 !      Refractive indices for added components to be internally mixed 
 !      with the background aerosol:
@@ -77,26 +79,27 @@ do 300 j=1,5
  read(10,*)
  read(10,*)
  read(10,*)
-100  read(10,*) lam, nr, ni
- if(lam.gt.xlam(iband)) then
-   cref(j,iband)= &
-     &  (1e0,0e0)*(xlam(iband)*(nr-nrg)+(nrg*lam-nr*lamg))/(lam-lamg) &
-     & -(0e0,1e0)*(xlam(iband)*(ni-nig)+(nig*lam-ni*lamg))/(lam-lamg)
-   goto 200
- else           
-   lamg=lam
-   nrg=nr
-   nig=ni
-      goto 100
- endif
-200  close(10)
+ do  ! read until wavelength bracket is found
+   read(10,*) lam, nr, ni
+   if(lam.gt.xlam(iband)) then
+     cref(j,iband)= &
+       &  (1e0,0e0)*(xlam(iband)*(nr-nrg)+(nrg*lam-nr*lamg))/(lam-lamg) &
+       & -(0e0,1e0)*(xlam(iband)*(ni-nig)+(nig*lam-ni*lamg))/(lam-lamg)
+     exit
+   else
+     lamg=lam
+     nrg=nr
+     nig=ni
+   endif
+ enddo
+ close(10)
 
-300 continue
+enddo  ! j=1,5
 
   enddo ! iband
 
 
-goto 400  
+return
 !test+ Di Bagio et al. (2017)
 do ist=1,19
  if(ist.eq.1) then
@@ -167,7 +170,7 @@ do j=1,601
 enddo            
 !test- 400  write(*,*) 'Di Bagio-loop off'
 
-400 end
+end
 
 
 

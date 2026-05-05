@@ -14,14 +14,16 @@ use shr_kind_mod, only: SHR_CONST_PI, SHR_CONST_E, SHR_KIND_R8, SHR_KIND_IN
 
 implicit none
 
-INTEGER(SHR_KIND_IN) i, imax, imaxi
-REAL(SHR_KIND_R8) d, r0, rbcn, logs0 
-REAL(SHR_KIND_R8) diff, th, mfv, rhobc, rhooc, rhos, rhosv, rhoc2, rhorbc 
-REAL(SHR_KIND_R8) diffsoa, thsoa, mfvsoa
-REAL(SHR_KIND_R8) rhobcax, rhow, bcint, vbcint, xlastval
-REAL(SHR_KIND_R8) r(0:100), rp(0:100), fracdim(0:100) 
-REAL(SHR_KIND_R8) pi, e
-REAL(SHR_KIND_R8) aunit, boltz, Mair, Msv, Msoa, Mdual, rair, rmol, t0, p0, &
+INTEGER(SHR_KIND_IN), intent(out) :: imax, imaxi
+INTEGER(SHR_KIND_IN)              :: i
+REAL(SHR_KIND_R8), intent(out)    :: d, r0, rbcn, logs0
+REAL(SHR_KIND_R8), intent(out)    :: diff, th, mfv, rhobc, rhooc, rhos, rhosv, rhoc2
+REAL(SHR_KIND_R8), intent(out)    :: diffsoa, thsoa, mfvsoa
+REAL(SHR_KIND_R8), intent(out)    :: rhow, bcint
+REAL(SHR_KIND_R8), intent(out)    :: r(0:100), rp(0:100), fracdim(0:100)
+REAL(SHR_KIND_R8)                 :: rhorbc, rhobcax, vbcint, xlastval
+REAL(SHR_KIND_R8)                 :: pi, e
+REAL(SHR_KIND_R8)                 :: aunit, boltz, Mair, Msv, Msoa, Mdual, rair, rmol, t0, p0, &
      & Vad, Vadair, Vadsoa 
 
 !     Set constants from configuration

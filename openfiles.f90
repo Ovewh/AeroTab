@@ -10,8 +10,8 @@ subroutine openfiles(kcomp,iopt,ib,extradiag)
 use aerotab_config
 
 implicit none
-integer kcomp, iopt, ib
-logical extradiag
+integer, intent(in) :: kcomp, iopt, ib
+logical, intent(in) :: extradiag
 character*256 :: fname
 
  fname = TRIM(runlog_file)

@@ -15,13 +15,18 @@ subroutine refind (lambda, i, ib, iband, cref, crin, kcomp, &
 
 implicit none
 
-integer  i, ib, iband, j, kcomp
-real     lambda, vbcsol(0:100), vocsol(0:100), vssol(0:100), &
-     &         vasol(0:100), vw(0:100), vbc12(0:100), vbcmix(0:100), &
-     &         fki(-1:100), r(0:101), fracdim(0:100), rbcn
-complex  cref(5,31), crin, crin0, crin2, crina
+integer, intent(in)  :: i, ib, iband, kcomp
+integer              :: j
+real, intent(in)     :: lambda, rbcn
+real, intent(in)     :: vbcsol(0:100), vocsol(0:100), vssol(0:100)
+real, intent(in)     :: vasol(0:100), vw(0:100)
+real, intent(in)     :: fki(-1:100), r(0:101), fracdim(0:100)
+real                 :: vbc12(0:100), vbcmix(0:100)
+complex, intent(in)  :: cref(5,31)
+complex, intent(out) :: crin
+complex              :: crin0, crin2, crina
 !soa
-real    vombg, vbcbg 
+real, intent(in)     :: vombg, vbcbg 
 complex crefbg
 !
 !     Take into account that the bacground aerosol (1) can be an internal mixture of two constituents:    

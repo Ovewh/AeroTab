@@ -12,10 +12,11 @@ use aerotab_config
 implicit none
 
 CHARACTER*256 :: fname
-INTEGER ib, iband, ibm, ibmb, ibme, i, ibcam
-REAL    xlami(32), xlam(31), xlamb(31), xlame(31), fband(31), &
-     & flux(5000), fb(16) 
-REAL Fplanck, Fpint, temp
+INTEGER, intent(in)  :: ib
+INTEGER, intent(out) :: ibcam
+INTEGER              :: iband, ibm, ibmb, ibme, i
+REAL, intent(out)    :: xlami(32), xlam(31), xlamb(31), xlame(31), fband(31), fb(16)
+REAL                 :: flux(5000), Fplanck, Fpint, temp
 
 !cccc6ccc1ccccccccc2ccccccccc3ccccccccc4ccccccccc5ccccccccc6ccccccccc7cc
 !     define wavelength intervals, depending on desired number of bands

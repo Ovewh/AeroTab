@@ -219,7 +219,7 @@ do i=0,imax
 enddo
 
 !     Then solve continuity equation using jmax time steps/iterations 
-do 20 j=1,jmax
+do j=1,jmax
 !
   rc=rcmin+j*(rcmax-rcmin)/jmax
 
@@ -359,7 +359,7 @@ do 20 j=1,jmax
     enddo
   endif  ! ismolar
 
-20 continue    ! j=1,jmax 
+enddo  ! j=1,jmax
 
 !     Check if total dry aerosol number is conserved
 !     and calculate aerosol area and volume, total and below 0.5um

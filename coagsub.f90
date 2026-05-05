@@ -9,11 +9,14 @@ subroutine coagsub (r, imax, rcoag, rhob, rhoc2, Kg12)
 
 implicit none
 
-INTEGER i, imax
-REAL rhob, rhoc2, r(0:100), Kg12(0:101), &
-     &     diff1(0:101), diff2(0:101), g12(0:101), &
-     &     g1(0:101), g2(0:101), c12(0:101), c1(0:101), c2(0:101), &
-     &     mfv1(0:101), mfv2(0:101), rcoag, pi
+INTEGER, intent(in)  :: imax
+INTEGER              :: i
+REAL, intent(in)     :: rhob, rhoc2, rcoag
+REAL, intent(in)     :: r(0:100)
+REAL, intent(out)    :: Kg12(0:101)
+REAL                 :: diff1(0:101), diff2(0:101), g12(0:101), &
+     &                  g1(0:101), g2(0:101), c12(0:101), c1(0:101), c2(0:101), &
+     &                  mfv1(0:101), mfv2(0:101), pi
 PARAMETER  (pi=3.141592654)
 
 do i=0,imax
