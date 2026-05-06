@@ -4,7 +4,6 @@ Convert Fortran 77 fixed-form source to Fortran 90 free-form.
 Usage: f77_to_f90.py infile.f > outfile.f90
 """
 import sys
-import re
 
 def convert(lines):
     out = []
@@ -25,37 +24,37 @@ def convert(lines):
             out.append('!' + comment_text)
             continue
 
-        # Continuation line: non-blank/non-zero in column 6 (0-indexed: col 5)
-        # handled below in the accumulation loop
-
-        # Normal statement line: columns 0-4 are label/blank, col 5 is blank/0
-        label = raw[:5].strip()
-        col6  = raw[5] if len(raw) > 5 else ' '
-        body  = raw[6:] if len(raw) > 6 else ''
-
-        # Collect all continuations for this statement
+        label, is_cont, body = _parse(raw)
         stmt_body = body
-
         while i < len(lines):
             nxt = lines[i].rstrip('\n')
-            # blank or comment: skip ahead but keep
-            if nxt.strip() == '':
+            if nxt.strip() == '' or (nxt and nxt[0] in ('c', 'C', '*', '!')):
                 break
-            if nxt and nxt[0] in ('c', 'C', '*', '!'):
-                break
-            ncol6 = nxt[5] if len(nxt) > 5 else ' '
-            if ncol6 not in (' ', '0'):
-                # continuation
-                cont_body = nxt[6:] if len(nxt) > 6 else ''
-                stmt_body = stmt_body.rstrip() + ' &\n     &' + cont_body
+            _, nis_cont, nbody = _parse(nxt)
+            if nis_cont:
+                stmt_body = stmt_body.rstrip() + ' &\n     &' + nbody
                 i += 1
             else:
                 break
-
         prefix = (label + ' ') if label else ''
         out.append(prefix + stmt_body)
-
     return out
+
+
+def _parse(raw):
+    """Return (label, is_continuation, body) for a non-comment line."""
+    # Tab-format extension: TAB in column 0
+    if raw and raw[0] == '\t':
+        rest = raw[1:]
+        if rest and rest[0].isdigit() and rest[0] != '0':
+            return ('', True, rest[1:])
+        return ('', False, rest)
+    # Standard fixed-form: cols 0-4 label, col 5 continuation, cols 6+ body
+    label = raw[:5].strip() if len(raw) >= 5 else raw.strip()
+    col6  = raw[5] if len(raw) > 5 else ' '
+    body  = raw[6:] if len(raw) > 6 else ''
+    is_cont = col6 not in (' ', '0')
+    return (label, is_cont, body)
 
 
 def main():

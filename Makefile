@@ -9,7 +9,7 @@ MAIN = AeroTab
 MAKDEP= ./makdep
 MY_OBJ_DIR=./obj
 #List of directories in which to search for source files
-#MDL_PTH:=. ../../src/chemistry/oslo_aero 
+MDL_PTH:= src
 ####################################################
 #Normally don't touch anything below this line 
 #(except to add or remove a source file)
@@ -229,7 +229,7 @@ clean:
 	rm -f core
 	rm -f *.mod
 	rm -f *~
-	rm -f aerotab_config.f90 commondefinitions.f90 shr_kind_mod.f90
+	rm -f aerotab_config.f90 aerotab_logging.f90 commondefinitions.f90 shr_kind_mod.f90
 
 #This last part includes the dependencies
 #But we only want to do this for options which actually compile something
