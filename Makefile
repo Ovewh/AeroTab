@@ -173,9 +173,26 @@ all: ${MAIN} ${MDL_OBJ} ${MDL_DPN}
 
 # Here I tell make only to update MAIN if 
 # MDL_OBJ is newer
-${MAIN}: ${MDL_OBJ} 
+${MAIN}: ${MDL_OBJ}
 	@echo COMPILING AND LINKING MAIN
 	${FC} ${STDOPT} ${OPTFLAGS} -o $@ ${MDL_OBJ} ${LDFLAGS}
+
+# ---- Test binary ----
+TEST_MAIN     = AeroTabTest
+TEST_SRC_ONLY := aerotab_config_test.f90
+TEST_OBJ_ONLY := ${addprefix ${MY_OBJ_DIR}/,${addsuffix .o,${basename ${TEST_SRC_ONLY}}}}
+TEST_DPN_ONLY := ${addprefix ${MY_DPN_DIR}/,${addsuffix .d,${basename ${TEST_SRC_ONLY}}}}
+
+.PHONY: tests
+tests: ${TEST_MAIN}
+
+${TEST_MAIN}: $(filter-out ${MY_OBJ_DIR}/AeroTab.o,${MDL_OBJ}) ${TEST_OBJ_ONLY}
+	@echo COMPILING AND LINKING TESTS
+	${FC} ${STDOPT} ${OPTFLAGS} -o $@ $^ ${LDFLAGS}
+
+${TEST_OBJ_ONLY}: ${MAKEFILE}
+${TEST_DPN_ONLY}: | ${OBJDIR}
+${TEST_DPN_ONLY}: | ${MAKDEP}
 
 ${MDL_OBJ}: | ${OBJDIR}
 
@@ -226,6 +243,7 @@ clean:
 	rm -f ${MDL_OBJ}
 	rm -f loader.info
 	rm -f ${MAIN}
+	rm -f ${TEST_MAIN}
 	rm -f core
 	rm -f *.mod
 	rm -f *~
@@ -244,4 +262,5 @@ endif
 ifeq (${INCLUDE_DPN},TRUE)
 # Following incorporates dependency files into Makefile rules
 -include ${MDL_DPN}
+-include ${TEST_DPN_ONLY}
 endif
