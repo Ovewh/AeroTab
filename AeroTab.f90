@@ -78,7 +78,6 @@ use aerotab_config
 
 implicit none
 
-!cccc6ccc1ccccccccc2ccccccccc3ccccccccc4ccccccccc5ccccccccc6ccccccccc7cc
 INTEGER(SHR_KIND_IN)  kcom, iband, ifile
 INTEGER(SHR_KIND_IN)  i, imax, imini, imaxi, is, icl, ib, ibcam, ictot, kcomp, &
      & kc, ksol, itot, ifbc, ifac, ifaq, irelh, iopt, ismolar, &
@@ -200,14 +199,13 @@ do icomp = 1, nkcomp
 
 !     Set parameters for prescribed initial dry lognormal size distributions,
 !     and define the arrays for the input parameters to the look-up tables:
-!cccc6ccc1ccccccccc2ccccccccc3ccccccccc4ccccccccc5ccccccccc6ccccccccc7cc
 call modepar(kcomp, ksol, imini, Nnat, rk, logsk, rhosv, rhob, &
      & frombg,frbcbg,catot, catote, relh, frac, frabc, fraq, alpha)
 
 !     Calculate dry background mode size distribution, dndlrk0, and 
 !     dry aerosol contribution to mass concentration, Ctot0 (ug/m^3):
 call drydist(kcomp, Nnat, imini, imax, d, r, rk, &
-     & logsk, logs0, rhob, bcint, pi, dndlrk0, ntot, Ctot0)
+     & logsk, logs0, rhob, bcint, dndlrk0, ntot, Ctot0)
 
 Ctotnull=Ctot0
 
@@ -585,7 +583,7 @@ else
    if(light) then
     call modetilplight(cat, fac, fabc, faq, kcomp, rkny, logsk)
    else
-    call modetilp(pi, imax, d, r, dndlrkny, dndlrk0, &
+    call modetilp(imax, d, r, dndlrkny, dndlrk0, &
      &     cat, fac, fabc, faq, kcomp)
   endif
  endif

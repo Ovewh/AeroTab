@@ -1,4 +1,4 @@
-subroutine conteq (r, rp, rbcn, d, itot, imax, ictot, &
+subroutine conteq(r, rp, rbcn, d, itot, imax, ictot, &
      & ictote, ifaq, imini, rhos, rhobc, rhooc, rhob, &
      & rhosv, rhoc2, Nnatk, fcondk, fcoagk, faqk, Cas1, Cas2, Cas3, &
      & Cabc, Caoc, Ctot0, dndlrk, dndlrkny, ntot, Dmsoa, Dmpsoa, Dm, &
@@ -7,494 +7,426 @@ subroutine conteq (r, rp, rbcn, d, itot, imax, ictot, &
      & cintoc, cintbg05, cintsc05, cintsa05, cintbc05, cintoc05, &
      & cintbg125, cintsc125, cintsa125, cintbc125, cintoc125, aaero, &
      & aaeros, vaero, vaeros, fracdim, kcomp, vombg, vbcbg, fac, &
-     & extradiag) 
+     & extradiag)
 
 ! **********************************************************************************
 !     Created by Alf Kirkevåg.
 ! **********************************************************************************
+!
+!     Modified dry size distributions for process-specific SO4, BC and OC
+!     internally mixed with the background aerosol are calculated here.
 
-!     Here the modified dry size distributions for process specific SO4, BC and OC
-!     internally mixed with the background aerosol are calculated. 
-!cccc6ccc1ccccccccc2ccccccccc3ccccccccc4ccccccccc5ccccccccc6ccccccccc7cc
-
-use shr_kind_mod
+use shr_kind_mod, only: SHR_KIND_R8, SHR_KIND_IN, SHR_CONST_PI, SHR_CONST_E
 implicit none
 
-INTEGER  i, ic, imax, ix, imini, itot, ictot, ictote, &
-     & ismolar, ifaq, j, jmax, jmaxx, k, kcomp, itest, incjmax
-REAL K12in(0:101), Kp12in(0:101), K12ocin(0:101), &
-     & Kp12ocin(0:101),  K12so4in(0:101), Kp12so4in(0:101), &
-     & K12(0:101), Kp12(0:101), K12oc(0:101), Kp12oc(0:101), &
-     & K12so4(0:101), Kp12so4(0:101)
- REAL r(0:100), rp(0:100), dip(0:100), Dm(0:100), &
-     & Dmp(0:100), dninc(0:100), dndlrk(0:100), dndlrkny(0:100), &
-     & dncny(0:100), cbg(0:100), csu12(0:100), csu3(0:100), &
-     & csu(0:100), cbc(0:100), coc(0:100), vbci(0:100), voci(0:100), &
-     & vsi(0:100), vai(0:100), fracdim(0:100), &
-     & rhorbc(0:100), Dmsoa(0:100), Dmpsoa(0:100)  
-REAL vcbg(100), vcbc(100), vcoc(100), vcsu12(100), vcsu3(100), &
-     & vcsu(100), dqsu12(100), dqsu3(100), dqbc(100), dqoc(100), &
-     & dcincbg(100), dcincs12(100), dcincs3(100), dcincbc(100), &
-     & dcincoc(100)
-REAL rbcn, rc, rcmin, rcmax,  rjm, rjmg, rjmax, rjmaxx, d, &
-     & Nnatk, ntot, nt, Nag, NrD, NK12, NK12oc, NK12so4, fcondk, fcoagk, &
-     & faqk, fr, frcoag, radikand, dv, dvcon, dvcos, dvcoa, dvcoaoc, &
-     & dvaq, dvbc, dvoc, dvaq0, dvs1, dvs2, dvs3, rhos, rhooc, rhobc, &
-     & rhob, rhosv, rhoc2, Cas1, Cas2, Cas3, Caso4, Cabc, Caoc, Ctot0, &
-     & cintbg, cintsc, cintsa, cintbc, cintoc, cintbg05, cintsc05, &
-     & cintsa05, cintbc05, cintoc05, cintbg125, cintsc125, cintsa125, &
-     & cintbc125, cintoc125, dcintbg, vtot, aaero, aaeros, vaero, &
-     & vaeros, pi, e, p1, p2, fac
-REAL NrDsoa, dvsoa, dvconsoa, vombg, vbcbg, rhobg
-LOGICAL extradiag
+integer(SHR_KIND_IN), intent(in)  :: imax, imini, itot, ictot, ictote, &
+     &                               ismolar, ifaq, kcomp
+integer(SHR_KIND_IN)              :: i, ic, ix, j, jmax, jmaxx, itest, incjmax, k
+real(SHR_KIND_R8), intent(in)     :: K12in(0:101), Kp12in(0:101), K12ocin(0:101), &
+     &                               Kp12ocin(0:101), K12so4in(0:101), Kp12so4in(0:101)
+real(SHR_KIND_R8)                 :: K12(0:101), Kp12(0:101), K12oc(0:101), &
+     &                               Kp12oc(0:101), K12so4(0:101), Kp12so4(0:101)
+real(SHR_KIND_R8), intent(in)     :: r(0:100), rp(0:100), Dm(0:100), &
+     &                               Dmp(0:100), dndlrk(0:100), &
+     &                               fracdim(0:100), Dmsoa(0:100), Dmpsoa(0:100)
+real(SHR_KIND_R8), intent(inout)  :: dndlrkny(0:100)
+real(SHR_KIND_R8)                 :: dip(0:100), dninc(0:100), dncny(0:100), &
+     &                               cbg(0:100), csu12(0:100), csu3(0:100), &
+     &                               csu(0:100), cbc(0:100), coc(0:100)
+real(SHR_KIND_R8), intent(out)    :: vbci(0:100), voci(0:100), vsi(0:100), vai(0:100)
+real(SHR_KIND_R8)                 :: vcbg(100), vcbc(100), vcoc(100), &
+     &                               vcsu12(100), vcsu3(100), vcsu(100), &
+     &                               dqsu12(100), dqsu3(100), dqbc(100), dqoc(100), &
+     &                               dcincbg(100), dcincs12(100), dcincs3(100), &
+     &                               dcincbc(100), dcincoc(100)
+real(SHR_KIND_R8), intent(in)     :: rbcn, d, Nnatk, ntot, fcondk, fcoagk, faqk
+real(SHR_KIND_R8)                 :: rc, Nag, NrD, NK12, NK12oc, NK12so4, NrDsoa, fr, frcoag
+real(SHR_KIND_R8)                 :: dv, dvcon, dvcos, dvcoa, dvcoaoc, dvaq, dvbc, dvoc
+real(SHR_KIND_R8)                 :: dvaq0, dvs1, dvs2, dvs3, dvsoa, dvconsoa
+real(SHR_KIND_R8)                 :: rjm, rjmg, rjmax, rjmaxx
+real(SHR_KIND_R8), intent(in)     :: rhos, rhooc, rhobc, rhob, rhosv, rhoc2
+real(SHR_KIND_R8), intent(in)     :: Cas1, Cas2, Cas3, Cabc, Caoc, Ctot0
+real(SHR_KIND_R8)                 :: Caso4
+real(SHR_KIND_R8), intent(out)    :: cintbg, cintsc, cintsa, cintbc, cintoc
+real(SHR_KIND_R8), intent(out)    :: cintbg05, cintsc05, cintsa05, cintbc05, cintoc05
+real(SHR_KIND_R8), intent(out)    :: cintbg125, cintsc125, cintsa125, cintbc125, cintoc125
+real(SHR_KIND_R8)                 :: dcintbg, vtot, nt
+real(SHR_KIND_R8), intent(out)    :: aaero, aaeros, vaero, vaeros
+real(SHR_KIND_R8)                 :: p1, p2
+real(SHR_KIND_R8), intent(in)     :: fac, vombg, vbcbg
+real(SHR_KIND_R8)                 :: rhobg, rhorbc(0:100)
+logical, intent(in)               :: extradiag
 
-!     Critical radius for cloud processing, rc, ranging between rcmin and 
-!     rcmax (and smoothed over this range), from Chuang and Penner (1995). 
-!     We have assumed that this range is independent of background aerosol 
-PARAMETER (rcmin=0.05, rcmax=0.2)
+real(SHR_KIND_R8), parameter :: rcmin = 0.05_SHR_KIND_R8
+real(SHR_KIND_R8), parameter :: rcmax = 0.2_SHR_KIND_R8
 
-pi = SHR_CONST_PI
-e = SHR_CONST_E
+Caso4  = Cas1 + Cas2 + Cas3
+frcoag = Cas2 / Caso4
+fr     = Cas3 / Caso4
 
-Caso4=Cas1+Cas2+Cas3        ! total mass conc. of H2SO4 and (NH4)2SO4
-frcoag=Cas2/Caso4           ! (H2SO4 coagulate)/Caso4 
-fr=Cas3/Caso4               ! (wet-phase (NH4)2SO4)/Caso4
+!     One-time initialization of coagulation/diffusion coefficient arrays
+K12(0:imax)     = K12in(0:imax)
+Kp12(0:imax)    = Kp12in(0:imax)
+K12oc(0:imax)   = K12ocin(0:imax)
+Kp12oc(0:imax)  = Kp12ocin(0:imax)
+K12so4(0:imax)  = K12so4in(0:imax)
+Kp12so4(0:imax) = Kp12so4in(0:imax)
 
-!     Some array initializations:      
-do i=0,imax
-   K12(i)    = K12in(i)
-   Kp12(i)   = Kp12in(i)
-   K12oc(i)  = K12ocin(i)
-   Kp12oc(i) = Kp12ocin(i)
-   K12so4(i) = K12so4in(i)
-   Kp12so4(i)= Kp12so4in(i)
-enddo
+jmaxx   = 10000
+itest   = 0
+incjmax = 0
 
-!     Initial guess of jmax, the maximum required iterations to satisfy
-!     the stability criterion for the continuity equation:
-jmaxx=10000 
+!     Outer loop: retry if number conservation fails or jmaxx too small
+outer: do
 
-!     Initially, modified size distribution = background size distribution 
-itest=0
-incjmax=0   
-11 do i=0,imax                     
-  dndlrkny(i)=dndlrk(i)
-enddo 
-if(itot.eq.0) then
-  ix=0                  
-else
-  if(itest.eq.0) ix=1  
-endif
-12 do i=0,imax
- if(i.le.ix) then
-   K12(i)=0.0
-   Kp12(i)=0.0
-   K12oc(i)=0.0
-   Kp12oc(i)=0.0
-   K12so4(i)=0.0
-   Kp12so4(i)=0.0
-   dndlrkny(i)=1e-50
- endif
-enddo
+  !     Re-initialize size distribution from background
+  dndlrkny(0:imax) = dndlrk(0:imax)
+  if (itot == 0) then
+    ix = 0
+  else
+    if (itest == 0) ix = 1
+  end if
 
-!     Below, condensation of H2SO4 or SOA and coagulation of BC, OC and SO4 aerosol
-!     onto the background distribution for the first time step is calculated   
-!     For SOA, add condensation --> NrDsoa (NrD is for so4 only)!
-NrD=0.0             ! H2SO4
-NrDsoa=0.0          ! SOA
-NK12=0.0            ! BC
-NK12oc=0.0          ! OC (OM)
-NK12so4=0.0         ! H2SO4
-do i=0,imax
-  NrD=NrD+dndlrkny(i)*Dmp(i)*rp(i)*d           ! unit 1.e-12 s^-1 
-  NrDsoa=NrDsoa+dndlrkny(i)*Dmpsoa(i)*rp(i)*d  ! unit 1.e-12 s^-1
-  NK12=NK12+dndlrkny(i)*Kp12(i)*d              ! unit 1.e-12 s^-1 
-  NK12oc=NK12oc+dndlrkny(i)*Kp12oc(i)*d        ! unit 1.e-12 s^-1
-  NK12so4=NK12so4+dndlrkny(i)*Kp12so4(i)*d     ! unit 1.e-12 s^-1 
-enddo
+  !     Inner loop: find stable jmax by stepping up ix if needed
+  inner: do
+    !     Zero out smallest bins up to ix (stability fix)
+    K12(0:ix)      = 0.0_SHR_KIND_R8
+    Kp12(0:ix)     = 0.0_SHR_KIND_R8
+    K12oc(0:ix)    = 0.0_SHR_KIND_R8
+    Kp12oc(0:ix)   = 0.0_SHR_KIND_R8
+    K12so4(0:ix)   = 0.0_SHR_KIND_R8
+    Kp12so4(0:ix)  = 0.0_SHR_KIND_R8
+    dndlrkny(0:ix) = 1.0e-50_SHR_KIND_R8
 
-!     Process specific volumes per volume of dry air to be added (unit: 
-!     (ug/m^3/cm^-3)/(ug/m^3)=cm^3): cloud processed sulfate (s3) is 
-!     assumed to exist as (NH4)2SO4, while sulfate from diffusional growth 
-!     (s1) and coagulation (s2) exists (like in the nucleation mode) as H2SO4
-dvs1=(fcondk/Nnatk)*1e-9*(1.0-frcoag-fr)*Caso4/rhosv  ! volume of H2SO4 condensate
-dvs2=(fcoagk/Nnatk)*1e-9*frcoag*Caso4/rhosv           ! volume of H2SO4 coagulate
-dvbc=(fcoagk/Nnatk)*1e-9*Cabc/rhobc                   ! volume of BC coagulate 
-if(kcomp.ge.1.and.kcomp.le.4) then        ! OC only comes as SOA 
-  dvsoa=1.e-9*Caoc/rhooc
-  dvoc=1.e-50
-else                                      ! SOA is lumped together with and treated as OC coagulate 
-  dvsoa=1.e-50
-  dvoc=(fcoagk/Nnatk)*1e-9*Caoc/rhooc
-endif
+    !     Integrated rate coefficients for current distribution
+    NrD     = 0.0_SHR_KIND_R8
+    NrDsoa  = 0.0_SHR_KIND_R8
+    NK12    = 0.0_SHR_KIND_R8
+    NK12oc  = 0.0_SHR_KIND_R8
+    NK12so4 = 0.0_SHR_KIND_R8
+    do i = 0, imax
+      NrD     = NrD     + dndlrkny(i)*Dmp(i)*rp(i)*d
+      NrDsoa  = NrDsoa  + dndlrkny(i)*Dmpsoa(i)*rp(i)*d
+      NK12    = NK12    + dndlrkny(i)*Kp12(i)*d
+      NK12oc  = NK12oc  + dndlrkny(i)*Kp12oc(i)*d
+      NK12so4 = NK12so4 + dndlrkny(i)*Kp12so4(i)*d
+    end do
 
-  if(incjmax.eq.0) then
-
-!     Searching for sufficiently large total number of iterations, 
-!     jmax (>10000), to satisfy the stability criterium for the 
-!     continuity equation. If incjmax=1 (last guess was too small), 
-!     jmax is doubled. Also estimate the necessary amount of 
-!     "moves to the right" (ix), to facilitate a solution.
-rjmg=0.0
-do i=ix+1,imax
-
-    dvcon=dvs1*rp(i)*Dmp(i)/NrD        ! as H2SO4 
-    dvcos=dvs2*Kp12so4(i)/NK12so4      ! as H2SO4
-    dvcoa=dvbc*Kp12(i)/NK12  
-    dvcoaoc=dvoc*Kp12oc(i)/NK12oc
-
-!       dv* unit: ug/m^3/(ug/m^3/cm^-3)=cm^3
-  dvcon=dvs1*rp(i)*Dmp(i)/NrD
-  dvcos=dvs2*Kp12so4(i)/NK12so4
-  dvcoa=dvbc*Kp12(i)/NK12
-  dvcoaoc=dvoc*Kp12oc(i)/NK12oc
-  dvconsoa=dvsoa*rp(i)*Dmpsoa(i)/NrDsoa
-  dv=dvcon+dvcoa+dvcos+dvcoaoc+dvconsoa
-!
-  rjm=3e12*dv/(4.0*pi*r(i)**3.0*((1.0+d/log10(e))**3.0-1.0))
-  rjm=rjm/(1.01-fr)
-  if(rjm.gt.rjmg) then
-    rjmax=rjm
-!          write(*,*) i, r(i), rjmax 
-  endif
-  rjmg=rjm
-enddo
-rjmaxx=1.0*jmaxx
-if(rjmax.gt.rjmaxx) then
-  ix=ix+1
-  if(ix.gt.imini) then
-    itest=1
-    jmaxx=jmaxx+jmaxx
-!          write(*,*) jmaxx
-    goto 11
-  endif
-  goto 12
-endif
-jmax=int(rjmax)+1
-if(jmax.lt.10000.and.(ictot.gt.1.or.ictote.gt.1)) then
-  jmax=10000
-  if(ifaq.eq.6) jmax=20000
-endif
-write(*,*) 'jmax, ix =', jmax, ix 
-
-  endif  ! incjmax
-
-
-!     Process specific volumes of SO4, BC and OC per volume of dry air 
-!     to be added PER ITERATION is then determined:     
-dvs1=(fcondk/Nnatk)*1e-9*(1.0-frcoag-fr)*Caso4 &
-     &     /(rhosv*jmax)                                        
-dvs2=(fcoagk/Nnatk)*1e-9*frcoag*Caso4/(rhosv*jmax)
-dvs3=(faqk/Nnatk)*1e-9*fr*Caso4/(rhos*jmax)         
-dvbc=(fcoagk/Nnatk)*1e-9*Cabc/(rhobc*jmax)                           
-if(kcomp.ge.1.and.kcomp.le.4) then
-  dvsoa=1e-9*Caoc/(rhooc*jmax)
-  dvoc=1.e-50
-else
-  dvsoa=1.e-50
-  dvoc=(fcoagk/Nnatk)*1e-9*Caoc/(rhooc*jmax)
-endif
-
-!     Initialize arrays for mass concentrations of the background aerosol 
-!     (after correcting for internal mixtures in the background aerosol)...
-if(kcomp.eq.1) then
-  rhobg=rhob*(1.0+vombg*(rhooc/rhob-1.0))
-elseif(kcomp.eq.4) then
-  rhobg=rhob*(1.0+vbcbg*(rhobc/rhob-1.0))
-else
-  rhobg=rhob
-endif
-do i=1,imax
-  cbg(i)=1.0e-3*(4.0*pi/3.0)*r(i)**3.0*(rhobg*dndlrkny(i))  ! ug/m^3
-enddo
-
-!     ... and initialize arrays for internally mixed 
-!     BC, H2SO4 and OC (POM or SOA) from condensation and coagulation 
-!     and (NH4)2SO4 from cloud processing
-do i=0,imax
-  cbc(i)=1.0e-100
-  coc(i)=1.0e-100
-  csu12(i)=1.0e-100
-  csu3(i)=1.0e-100                          
-enddo
-
-!     Then solve continuity equation using jmax time steps/iterations 
-do j=1,jmax
-!
-  rc=rcmin+j*(rcmax-rcmin)/jmax
-
-!       Initialization of key variables for each time step
-  NrD=0.0             ! H2SO4
-  NrDsoa=0.0          ! SOA
-  NK12=0.0            ! BC
-  NK12oc=0.0          ! OC (OM)
-  NK12so4=0.0         ! H2SO4
-  Nag=0.0             ! (NH4)2SO4
-  k=0
-!       Variables for growth by condensation and coagulation
-  do i=1,imax
-    if(i.le.ix.or.dndlrkny(i).lt.1.e-50) dndlrkny(i)=1.0e-50  ! fix
-    NrD=NrD+dndlrkny(i)*Dmp(i)*rp(i)*d           ! unit 1.e-12 s^-1   
-    NrDsoa=NrDsoa+dndlrkny(i)*Dmpsoa(i)*rp(i)*d  ! unit 1.e-12 s^-1
-    NK12=NK12+dndlrkny(i)*Kp12(i)*d              ! unit 1.e-12 s^-1 
-    NK12oc=NK12oc+dndlrkny(i)*Kp12oc(i)*d        ! unit 1.e-12 s^-1
-    NK12so4=NK12so4+dndlrkny(i)*Kp12so4(i)*d     ! unit 1.e-12 s^-1 
-    if(rp(i).ge.rc) k=k+1        
-    if(k.eq.1) ic=i
-  enddo
-!       Variables for growth by cloud processing (wetphase chemistry) 
-  Nag=dndlrkny(ic)*log10(rp(ic)/rc)
-    if(Nag.lt.0.0) write(*,*) 'ic, dndlrkny =', ic, dndlrkny(ic)
-  do i=ic+1,imax
-    Nag=Nag+dndlrkny(i)*d
-  enddo
-  dvaq0=dvs3/Nag      ! as (NH4)2SO4
-
-!       Calculate process specific volumes of SO4 aerosol, BC and OC 
-!       per volume of dry air to be added (per particle) in each size bin
-  do i=1,imax       
-    if(i.lt.ic) then
-      dvaq=0.0
-    elseif(i.eq.ic) then
-      dvaq=dvaq0*(log10(rp(ic)/rc))/d
-    elseif(i.ge.ic+1) then
-      dvaq=dvaq0
-    endif
-    dvcon=dvs1*rp(i)*Dmp(i)/NrD        ! as H2SO4 
-    dvcos=dvs2*Kp12so4(i)/NK12so4      ! as H2SO4
-    dvcoa=dvbc*Kp12(i)/NK12  
-    dvcoaoc=dvoc*Kp12oc(i)/NK12oc
-    dvconsoa=dvsoa*rp(i)*Dmpsoa(i)/NrDsoa
-    dv=dvcon+dvaq+dvcoa+dvcos+dvcoaoc+dvconsoa
-!         Find the increment of log(r/um) at r=rp, i.e. in the center 
-!         of the size bin, dip
-    radikand=1.0+3.0e12*dv/(4.0*pi*rp(i)**3.0)
-    dip(i)=log10(e)*(radikand**(1/3.0)-1.0)
-    if(dip(i).lt.0.0) write(*,*) 'r, dip =', r(i), dip(i)
-!         Process specific mass concentration increments (ug/m^3)
-    dqbc(i)=1e9*rhobc*dvcoa*dndlrkny(i)
-    dqoc(i)=1e9*rhooc*(dvcoaoc+dvconsoa)*dndlrkny(i)
-    dqsu12(i)=1e9*rhosv*(dvcon+dvcos)*dndlrkny(i)  ! as H2SO4
-    dqsu3(i)=1e9*rhos*dvaq*dndlrkny(i)             ! as (NH4)2SO4
-  enddo
-
-!       Finally solve the continuity equations (using a simple upwind  
-!       advection scheme) for the size distribution, dndlrkny, and for 
-!       the process specific mass concentrations, dcinc*
-  dip(0)=0.0
-  do i=1,imax       
-    dninc(i)=-(dndlrkny(i)*dip(i)-dndlrkny(i-1)*dip(i-1))/d
-    dcincbg(i)=-(cbg(i)*dip(i)-cbg(i-1)*dip(i-1))/d
-   if(ismolar.eq.0) then
-    dcincbc(i)=-(cbc(i)*dip(i)-cbc(i-1)*dip(i-1))/d+dqbc(i)
-    dcincoc(i)=-(coc(i)*dip(i)-coc(i-1)*dip(i-1))/d+dqoc(i)
-    dcincs12(i)=-(csu12(i)*dip(i)-csu12(i-1)*dip(i-1))/d &
-     &                +dqsu12(i)
-    dcincs3(i)=-(csu3(i)*dip(i)-csu3(i-1)*dip(i-1))/d+dqsu3(i)
-   else
-    dcincbc(i)=-(cbc(i)*dip(i)-cbc(i-1)*dip(i-1))/d
-    dcincoc(i)=-(coc(i)*dip(i)-coc(i-1)*dip(i-1))/d
-    dcincs12(i)=-(csu12(i)*dip(i)-csu12(i-1)*dip(i-1))/d
-    dcincs3(i)=-(csu3(i)*dip(i)-csu3(i-1)*dip(i-1))/d
-   endif
-  enddo
-  do i=1,imax       
-    dndlrkny(i)=dndlrkny(i)+dninc(i)
-    if(dndlrkny(i).lt.1.e-99) dndlrkny(i)=1.e-99 
-    cbg(i)=cbg(i)+dcincbg(i)          
-    coc(i)=coc(i)+dcincoc(i)          
-    cbc(i)=cbc(i)+dcincbc(i)          
-    csu12(i)=csu12(i)+dcincs12(i)          
-    csu3(i)=csu3(i)+dcincs3(i)          
-    csu(i)=csu12(i)+csu3(i)          
-!
-    cbg(i)=max(cbg(i),0.0)
-    coc(i)=max(coc(i),0.0)
-    cbc(i)=max(cbc(i),0.0)
-    csu12(i)=max(csu12(i),0.0)
-    csu3(i)=max(csu3(i),0.0)
-    csu(i)=max(csu12(i),0.0)
-!
-  enddo
-
-!       Here the anti-diffusive part of the upwind scheme by 
-!       Smolarkiewicz (1983) kicks in, providing that the  
-!       number of corrective steps is chosen larger than 0 
-  if(ismolar.gt.0) then
-!         size distribution (number concentration)
-    call smolar (ismolar, imax, d, dndlrkny, dip)  
-!         background mass concentration
-    call smolar (ismolar, imax, d, cbg, dip)  
-!         non-backgrond OC mass concentration
-    do i=1,imax
-      dncny(i)=coc(i)
-    enddo
-    call smolar (ismolar, imax, d, dncny, dip)  
-    do i=1,imax
-      coc(i)=dncny(i)+dqoc(i)
-    enddo
-!         non-backgrond BC mass concentration
-    do i=1,imax
-      dncny(i)=cbc(i)
-    enddo
-    call smolar (ismolar, imax, d, dncny, dip)  
-    do i=1,imax
-      cbc(i)=dncny(i)+dqbc(i)
-    enddo
-!         process specific and total (non-backgrond) H2SO4 or/and (NH4)2SO4 mass concentrations
-    do i=1,imax
-      dncny(i)=csu12(i)    ! as H2SO4
-    enddo
-    call smolar (ismolar, imax, d, dncny, dip)  
-    do i=1,imax
-      csu12(i)=dncny(i)+dqsu12(i)
-    enddo
-    do i=1,imax
-      dncny(i)=csu3(i)     ! as (NH4)2SO4
-    enddo
-    call smolar (ismolar, imax, d, dncny, dip)  
-    do i=1,imax
-      csu3(i)=dncny(i)+dqsu3(i) 
-      csu(i)=csu12(i)+csu3(i)   ! as H2SO4 + (NH4)2SO4 mass       
-    enddo
-  endif  ! ismolar
-
-enddo  ! j=1,jmax
-
-!     Check if total dry aerosol number is conserved
-!     and calculate aerosol area and volume, total and below 0.5um
-!     (thereby implicitely also above 0.5um), for AEROCOM diagnostics
-nt=0.0
-aaero=0.0
-vaero=0.0
-p1=4.0*pi
-p2=p1/3.0
-aaeros=0.99*p1*r(28)**2*dndlrkny(28)*d
-vaeros=0.99*p2*r(28)**3*dndlrkny(28)*d
-do i=1,imax       
-  nt=nt+dndlrkny(i)*d
-  aaero=aaero+p1*r(i)**2*dndlrkny(i)*d
-  vaero=vaero+p2*r(i)**3*dndlrkny(i)*d
-  if(i.le.27) then
-    aaeros=aaeros+p1*r(i)**2*dndlrkny(i)*d
-    vaeros=vaeros+p2*r(i)**3*dndlrkny(i)*d
-  endif
-enddo  
-write(*,*) 'Nt / Ntot = :', nt / ntot
-!     Accept bigger number conservation error for extreme cases
-if(((nt/ntot.lt.0.95.or.nt/ntot.gt.1.05).and.jmax.le.300000) &
-     &.or.((nt/ntot.lt.0.1.or.nt/ntot.gt.1.05).and.jmax.gt.300000)) then
-  jmax=jmax*2
-  incjmax=1
-  write(*,*) 'jmax_ny, ix =', jmax, ix 
-  goto 11
-endif
-
-!     Size-integrated dry mass concentrations, integrated over all r,
-!     and r<0.5um and r>1.25um (for AEROCOM).         
-cintbg=0.0
-cintbc=0.0
-cintoc=0.0
-cintsc=0.0
-cintsa=0.0
-cintbg05=0.99*cbg(28)*d
-cintbc05=0.99*cbc(28)*d
-cintoc05=0.99*coc(28)*d
-cintsc05=0.99*csu12(28)*d   ! as H2SO4
-cintsa05=0.99*csu3(28)*d    ! as (NH4)2SO4
-cintbg125=0.03*cbg(31)*d
-cintbc125=0.03*cbc(31)*d
-cintoc125=0.03*coc(31)*d
-cintsc125=0.03*csu12(31)*d  ! as H2SO4
-cintsa125=0.03*csu3(31)*d   ! as (NH4)2SO4
-do i=1,imax
-  if(cbg(i).lt.1.e-100)   cbg(i)=1.e-100
-  if(cbc(i).lt.1.e-100)   cbc(i)=1.e-100
-  if(coc(i).lt.1.e-100)   coc(i)=1.e-100
-  if(csu12(i).lt.1.e-100) csu12(i)=1.e-100
-  if(csu3(i).lt.1.e-100)  csu3(i)=1.e-100
-  csu(i)=csu12(i)+csu3(i)   ! as H2SO4 + (NH4)2SO4 mass        
-  cintbg=cintbg+cbg(i)*d
-  cintbc=cintbc+cbc(i)*d
-  cintoc=cintoc+coc(i)*d
-  cintsc=cintsc+csu12(i)*d  ! as H2SO4
-  cintsa=cintsa+csu3(i)*d   ! as (NH4)2SO4
-  if(i.le.27) then
-    cintbg05=cintbg05+cbg(i)*d
-    cintbc05=cintbc05+cbc(i)*d
-    cintoc05=cintoc05+coc(i)*d
-    cintsc05=cintsc05+csu12(i)*d  ! as H2SO4
-    cintsa05=cintsa05+csu3(i)*d   ! as (NH4)2SO4
-  endif
-  if(i.ge.32) then
-    cintbg125=cintbg125+cbg(i)*d
-    cintbc125=cintbc125+cbc(i)*d
-    cintoc125=cintoc125+coc(i)*d
-    cintsc125=cintsc125+csu12(i)*d  ! as H2SO4
-    cintsa125=cintsa125+csu3(i)*d   ! as (NH4)2SO4
-  endif
-enddo
-!***************** special treatment for kcomp=0 *************
-if(kcomp.eq.0) then
-  do i=0,imax
-    if(r(i).le.rbcn) then
-      rhorbc(i)=rhobc
+    !     First-pass volumes (without jmax denominator) for stability search
+    dvs1 = (fcondk/Nnatk)*1.0e-9_SHR_KIND_R8*(1.0_SHR_KIND_R8-frcoag-fr)*Caso4/rhosv
+    dvs2 = (fcoagk/Nnatk)*1.0e-9_SHR_KIND_R8*frcoag*Caso4/rhosv
+    dvbc = (fcoagk/Nnatk)*1.0e-9_SHR_KIND_R8*Cabc/rhobc
+    if (kcomp >= 1 .and. kcomp <= 4) then
+      dvsoa = 1.0e-9_SHR_KIND_R8*Caoc/rhooc
+      dvoc  = 1.0e-50_SHR_KIND_R8
     else
-      rhorbc(i)=rhobc*(rbcn/r(i))**(3.0-fracdim(i))
-    endif
-!          write(30,*) r(i), rhorbc(i), fracdim(i)
-  enddo
-  cintbg   =0.0
-  cintbg05 =0.99*1.0e-3*(4.0*pi/3.0)*r(28)**3.0 &
-     &                        *(rhorbc(28)*dndlrk(28))*d 
-  cintbg125=0.03*1.0e-3*(4.0*pi/3.0)*r(31)**3.0 &
-     &                        *(rhorbc(31)*dndlrk(31))*d 
-  do i=0,imax
-    dcintbg=1.0e-3*p2*r(i)**3.0*(rhorbc(i)*dndlrk(i))*d  
-    cintbg=cintbg+dcintbg
-    if(i.le.27) cintbg05 =cintbg05 +dcintbg
-    if(i.ge.32) cintbg125=cintbg125+dcintbg
-  enddo
-endif
-!*************************************************************
+      dvsoa = 1.0e-50_SHR_KIND_R8
+      dvoc  = (fcoagk/Nnatk)*1.0e-9_SHR_KIND_R8*Caoc/rhooc
+    end if
+
+    if (incjmax == 0) then
+      !     Search for minimum jmax satisfying the stability criterion
+      rjmg  = 0.0_SHR_KIND_R8
+      rjmax = 0.0_SHR_KIND_R8
+      do i = ix+1, imax
+        dvcon    = dvs1*rp(i)*Dmp(i)/NrD
+        dvcos    = dvs2*Kp12so4(i)/NK12so4
+        dvcoa    = dvbc*Kp12(i)/NK12
+        dvcoaoc  = dvoc*Kp12oc(i)/NK12oc
+        dvconsoa = dvsoa*rp(i)*Dmpsoa(i)/NrDsoa
+        dv = dvcon + dvcoa + dvcos + dvcoaoc + dvconsoa
+        rjm = 3.0e12_SHR_KIND_R8*dv &
+              / (4.0_SHR_KIND_R8*SHR_CONST_PI*r(i)**3 &
+                 * ((1.0_SHR_KIND_R8 + d/log10(SHR_CONST_E))**3 - 1.0_SHR_KIND_R8))
+        rjm = rjm / (1.01_SHR_KIND_R8 - fr)
+        if (rjm > rjmg) rjmax = rjm
+        rjmg = rjm
+      end do
+      rjmaxx = real(jmaxx, SHR_KIND_R8)
+      if (rjmax > rjmaxx) then
+        ix = ix + 1
+        if (ix > imini) then
+          itest = 1
+          jmaxx = jmaxx + jmaxx
+          cycle outer
+        end if
+        cycle inner
+      end if
+      jmax = int(rjmax) + 1
+      if (jmax < 10000 .and. (ictot > 1 .or. ictote > 1)) then
+        jmax = 10000
+        if (ifaq == 6) jmax = 20000
+      end if
+      write(*,*) 'jmax, ix =', jmax, ix
+    end if
+
+    exit inner
+  end do inner
+
+  !     Per-iteration volumes (with jmax denominator)
+  dvs1 = (fcondk/Nnatk)*1.0e-9_SHR_KIND_R8*(1.0_SHR_KIND_R8-frcoag-fr)*Caso4/(rhosv*jmax)
+  dvs2 = (fcoagk/Nnatk)*1.0e-9_SHR_KIND_R8*frcoag*Caso4/(rhosv*jmax)
+  dvs3 = (faqk/Nnatk)*1.0e-9_SHR_KIND_R8*fr*Caso4/(rhos*jmax)
+  dvbc = (fcoagk/Nnatk)*1.0e-9_SHR_KIND_R8*Cabc/(rhobc*jmax)
+  if (kcomp >= 1 .and. kcomp <= 4) then
+    dvsoa = 1.0e-9_SHR_KIND_R8*Caoc/(rhooc*jmax)
+    dvoc  = 1.0e-50_SHR_KIND_R8
+  else
+    dvsoa = 1.0e-50_SHR_KIND_R8
+    dvoc  = (fcoagk/Nnatk)*1.0e-9_SHR_KIND_R8*Caoc/(rhooc*jmax)
+  end if
+
+  !     Background density accounting for internal mixtures
+  if (kcomp == 1) then
+    rhobg = rhob*(1.0_SHR_KIND_R8 + vombg*(rhooc/rhob - 1.0_SHR_KIND_R8))
+  elseif (kcomp == 4) then
+    rhobg = rhob*(1.0_SHR_KIND_R8 + vbcbg*(rhobc/rhob - 1.0_SHR_KIND_R8))
+  else
+    rhobg = rhob
+  end if
+
+  !     Initialize background mass concentration array
+  do i = 1, imax
+    cbg(i) = 1.0e-3_SHR_KIND_R8*(4.0_SHR_KIND_R8*SHR_CONST_PI/3.0_SHR_KIND_R8) &
+     &        * r(i)**3 * (rhobg*dndlrkny(i))
+  end do
+
+  !     Initialize internally-mixed component concentration arrays
+  cbc(0:imax)  = 1.0e-100_SHR_KIND_R8
+  coc(0:imax)  = 1.0e-100_SHR_KIND_R8
+  csu12(0:imax)= 1.0e-100_SHR_KIND_R8
+  csu3(0:imax) = 1.0e-100_SHR_KIND_R8
+
+  !     Solve continuity equation (upwind advection) over jmax iterations
+  do j = 1, jmax
+    rc = rcmin + j*(rcmax-rcmin)/jmax
+
+    NrD     = 0.0_SHR_KIND_R8
+    NrDsoa  = 0.0_SHR_KIND_R8
+    NK12    = 0.0_SHR_KIND_R8
+    NK12oc  = 0.0_SHR_KIND_R8
+    NK12so4 = 0.0_SHR_KIND_R8
+    Nag     = 0.0_SHR_KIND_R8
+    k       = 0
+    do i = 1, imax
+      if (i <= ix .or. dndlrkny(i) < 1.0e-50_SHR_KIND_R8) dndlrkny(i) = 1.0e-50_SHR_KIND_R8
+      NrD     = NrD     + dndlrkny(i)*Dmp(i)*rp(i)*d
+      NrDsoa  = NrDsoa  + dndlrkny(i)*Dmpsoa(i)*rp(i)*d
+      NK12    = NK12    + dndlrkny(i)*Kp12(i)*d
+      NK12oc  = NK12oc  + dndlrkny(i)*Kp12oc(i)*d
+      NK12so4 = NK12so4 + dndlrkny(i)*Kp12so4(i)*d
+      if (rp(i) >= rc) k = k + 1
+      if (k == 1) ic = i
+    end do
+    Nag = dndlrkny(ic)*log10(rp(ic)/rc)
+    if (Nag < 0.0_SHR_KIND_R8) write(*,*) 'ic, dndlrkny =', ic, dndlrkny(ic)
+    do i = ic+1, imax
+      Nag = Nag + dndlrkny(i)*d
+    end do
+    dvaq0 = dvs3 / Nag
+
+    do i = 1, imax
+      if (i < ic) then
+        dvaq = 0.0_SHR_KIND_R8
+      elseif (i == ic) then
+        dvaq = dvaq0*(log10(rp(ic)/rc))/d
+      else
+        dvaq = dvaq0
+      end if
+      dvcon    = dvs1*rp(i)*Dmp(i)/NrD
+      dvcos    = dvs2*Kp12so4(i)/NK12so4
+      dvcoa    = dvbc*Kp12(i)/NK12
+      dvcoaoc  = dvoc*Kp12oc(i)/NK12oc
+      dvconsoa = dvsoa*rp(i)*Dmpsoa(i)/NrDsoa
+      dv = dvcon + dvaq + dvcoa + dvcos + dvcoaoc + dvconsoa
+      dip(i) = log10(SHR_CONST_E) * ((1.0_SHR_KIND_R8 + 3.0e12_SHR_KIND_R8*dv &
+     &          / (4.0_SHR_KIND_R8*SHR_CONST_PI*rp(i)**3))**(1.0_SHR_KIND_R8/3.0_SHR_KIND_R8) &
+     &          - 1.0_SHR_KIND_R8)
+      if (dip(i) < 0.0_SHR_KIND_R8) write(*,*) 'r, dip =', r(i), dip(i)
+      dqbc(i)   = 1.0e9_SHR_KIND_R8*rhobc*dvcoa*dndlrkny(i)
+      dqoc(i)   = 1.0e9_SHR_KIND_R8*rhooc*(dvcoaoc+dvconsoa)*dndlrkny(i)
+      dqsu12(i) = 1.0e9_SHR_KIND_R8*rhosv*(dvcon+dvcos)*dndlrkny(i)
+      dqsu3(i)  = 1.0e9_SHR_KIND_R8*rhos*dvaq*dndlrkny(i)
+    end do
+
+    !     Upwind advection step
+    dip(0) = 0.0_SHR_KIND_R8
+    do i = 1, imax
+      dninc(i)   = -(dndlrkny(i)*dip(i) - dndlrkny(i-1)*dip(i-1))/d
+      dcincbg(i) = -(cbg(i)*dip(i) - cbg(i-1)*dip(i-1))/d
+      if (ismolar == 0) then
+        dcincbc(i)  = -(cbc(i)*dip(i)  - cbc(i-1)*dip(i-1))/d  + dqbc(i)
+        dcincoc(i)  = -(coc(i)*dip(i)  - coc(i-1)*dip(i-1))/d  + dqoc(i)
+        dcincs12(i) = -(csu12(i)*dip(i)- csu12(i-1)*dip(i-1))/d + dqsu12(i)
+        dcincs3(i)  = -(csu3(i)*dip(i) - csu3(i-1)*dip(i-1))/d  + dqsu3(i)
+      else
+        dcincbc(i)  = -(cbc(i)*dip(i)  - cbc(i-1)*dip(i-1))/d
+        dcincoc(i)  = -(coc(i)*dip(i)  - coc(i-1)*dip(i-1))/d
+        dcincs12(i) = -(csu12(i)*dip(i)- csu12(i-1)*dip(i-1))/d
+        dcincs3(i)  = -(csu3(i)*dip(i) - csu3(i-1)*dip(i-1))/d
+      end if
+    end do
+    do i = 1, imax
+      dndlrkny(i) = max(dndlrkny(i) + dninc(i), 1.0e-99_SHR_KIND_R8)
+      cbg(i)  = max(cbg(i)  + dcincbg(i),  0.0_SHR_KIND_R8)
+      coc(i)  = max(coc(i)  + dcincoc(i),  0.0_SHR_KIND_R8)
+      cbc(i)  = max(cbc(i)  + dcincbc(i),  0.0_SHR_KIND_R8)
+      csu12(i)= max(csu12(i)+ dcincs12(i), 0.0_SHR_KIND_R8)
+      csu3(i) = max(csu3(i) + dcincs3(i),  0.0_SHR_KIND_R8)
+      csu(i)  = csu12(i) + csu3(i)
+    end do
+
+    !     Anti-diffusive correction (Smolarkiewicz 1983)
+    if (ismolar > 0) then
+      call smolar(ismolar, imax, d, dndlrkny, dip)
+      call smolar(ismolar, imax, d, cbg, dip)
+      dncny(1:imax) = coc(1:imax)
+      call smolar(ismolar, imax, d, dncny, dip)
+      coc(1:imax) = dncny(1:imax) + dqoc(1:imax)
+      dncny(1:imax) = cbc(1:imax)
+      call smolar(ismolar, imax, d, dncny, dip)
+      cbc(1:imax) = dncny(1:imax) + dqbc(1:imax)
+      dncny(1:imax) = csu12(1:imax)
+      call smolar(ismolar, imax, d, dncny, dip)
+      csu12(1:imax) = dncny(1:imax) + dqsu12(1:imax)
+      dncny(1:imax) = csu3(1:imax)
+      call smolar(ismolar, imax, d, dncny, dip)
+      csu3(1:imax) = dncny(1:imax) + dqsu3(1:imax)
+      csu(1:imax)  = csu12(1:imax) + csu3(1:imax)
+    end if
+  end do  ! j=1,jmax
+
+  !     Check number conservation; compute aerosol area and volume
+  nt     = 0.0_SHR_KIND_R8
+  aaero  = 0.0_SHR_KIND_R8
+  vaero  = 0.0_SHR_KIND_R8
+  p1 = 4.0_SHR_KIND_R8*SHR_CONST_PI
+  p2 = p1/3.0_SHR_KIND_R8
+  aaeros = 0.99_SHR_KIND_R8*p1*r(28)**2*dndlrkny(28)*d
+  vaeros = 0.99_SHR_KIND_R8*p2*r(28)**3*dndlrkny(28)*d
+  do i = 1, imax
+    nt    = nt    + dndlrkny(i)*d
+    aaero = aaero + p1*r(i)**2*dndlrkny(i)*d
+    vaero = vaero + p2*r(i)**3*dndlrkny(i)*d
+    if (i <= 27) then
+      aaeros = aaeros + p1*r(i)**2*dndlrkny(i)*d
+      vaeros = vaeros + p2*r(i)**3*dndlrkny(i)*d
+    end if
+  end do
+  write(*,*) 'Nt / Ntot = :', nt / ntot
+
+  if (((nt/ntot < 0.95_SHR_KIND_R8 .or. nt/ntot > 1.05_SHR_KIND_R8) &
+     &  .and. jmax <= 300000) &
+     &  .or. ((nt/ntot < 0.1_SHR_KIND_R8 .or. nt/ntot > 1.05_SHR_KIND_R8) &
+     &  .and. jmax > 300000)) then
+    jmax    = jmax * 2
+    incjmax = 1
+    write(*,*) 'jmax_ny, ix =', jmax, ix
+    cycle outer
+  end if
+
+  exit outer
+end do outer
+
+!     Size-integrated dry mass concentrations (total, <0.5um, >1.25um)
+cintbg   = 0.0_SHR_KIND_R8
+cintbc   = 0.0_SHR_KIND_R8
+cintoc   = 0.0_SHR_KIND_R8
+cintsc   = 0.0_SHR_KIND_R8
+cintsa   = 0.0_SHR_KIND_R8
+cintbg05 = 0.99_SHR_KIND_R8*cbg(28)*d
+cintbc05 = 0.99_SHR_KIND_R8*cbc(28)*d
+cintoc05 = 0.99_SHR_KIND_R8*coc(28)*d
+cintsc05 = 0.99_SHR_KIND_R8*csu12(28)*d
+cintsa05 = 0.99_SHR_KIND_R8*csu3(28)*d
+cintbg125= 0.03_SHR_KIND_R8*cbg(31)*d
+cintbc125= 0.03_SHR_KIND_R8*cbc(31)*d
+cintoc125= 0.03_SHR_KIND_R8*coc(31)*d
+cintsc125= 0.03_SHR_KIND_R8*csu12(31)*d
+cintsa125= 0.03_SHR_KIND_R8*csu3(31)*d
+
+do i = 1, imax
+  if (cbg(i)  < 1.0e-100_SHR_KIND_R8) cbg(i)  = 1.0e-100_SHR_KIND_R8
+  if (cbc(i)  < 1.0e-100_SHR_KIND_R8) cbc(i)  = 1.0e-100_SHR_KIND_R8
+  if (coc(i)  < 1.0e-100_SHR_KIND_R8) coc(i)  = 1.0e-100_SHR_KIND_R8
+  if (csu12(i)< 1.0e-100_SHR_KIND_R8) csu12(i)= 1.0e-100_SHR_KIND_R8
+  if (csu3(i) < 1.0e-100_SHR_KIND_R8) csu3(i) = 1.0e-100_SHR_KIND_R8
+  csu(i)  = csu12(i) + csu3(i)
+  cintbg  = cintbg  + cbg(i)*d
+  cintbc  = cintbc  + cbc(i)*d
+  cintoc  = cintoc  + coc(i)*d
+  cintsc  = cintsc  + csu12(i)*d
+  cintsa  = cintsa  + csu3(i)*d
+  if (i <= 27) then
+    cintbg05 = cintbg05 + cbg(i)*d
+    cintbc05 = cintbc05 + cbc(i)*d
+    cintoc05 = cintoc05 + coc(i)*d
+    cintsc05 = cintsc05 + csu12(i)*d
+    cintsa05 = cintsa05 + csu3(i)*d
+  end if
+  if (i >= 32) then
+    cintbg125 = cintbg125 + cbg(i)*d
+    cintbc125 = cintbc125 + cbc(i)*d
+    cintoc125 = cintoc125 + coc(i)*d
+    cintsc125 = cintsc125 + csu12(i)*d
+    cintsa125 = cintsa125 + csu3(i)*d
+  end if
+end do
+
+!     Special treatment for fractal BC mode (kcomp=0)
+if (kcomp == 0) then
+  do i = 0, imax
+    if (r(i) <= rbcn) then
+      rhorbc(i) = rhobc
+    else
+      rhorbc(i) = rhobc*(rbcn/r(i))**(3.0_SHR_KIND_R8-fracdim(i))
+    end if
+  end do
+  cintbg    = 0.0_SHR_KIND_R8
+  cintbg05  = 0.99_SHR_KIND_R8*1.0e-3_SHR_KIND_R8*(4.0_SHR_KIND_R8*SHR_CONST_PI/3.0_SHR_KIND_R8) &
+     &        *r(28)**3*(rhorbc(28)*dndlrk(28))*d
+  cintbg125 = 0.03_SHR_KIND_R8*1.0e-3_SHR_KIND_R8*(4.0_SHR_KIND_R8*SHR_CONST_PI/3.0_SHR_KIND_R8) &
+     &        *r(31)**3*(rhorbc(31)*dndlrk(31))*d
+  do i = 0, imax
+    dcintbg   = 1.0e-3_SHR_KIND_R8*p2*r(i)**3*(rhorbc(i)*dndlrk(i))*d
+    cintbg    = cintbg    + dcintbg
+    if (i <= 27) cintbg05  = cintbg05  + dcintbg
+    if (i >= 32) cintbg125 = cintbg125 + dcintbg
+  end do
+end if
+
 write(*,*) 'Cbc, Coc, Csu12, Csu3 og Cbg ='
-write(*,*) cintbc, cintoc, cintsc, cintsa, cintbg       
+write(*,*) cintbc, cintoc, cintsc, cintsa, cintbg
 write(*,*) 'Ctot integrated / Ctot in =', &
      & (cintbc + cintoc + cintsc + cintsa + cintbg) / &
-     & (Ctot0 + Caso4 + Cabc + Caoc) 
-
+     & (Ctot0 + Caso4 + Cabc + Caoc)
 write(999,*) 'Ntot integrated / Ntot in =', nt / ntot
 write(999,*) 'Ctot integrated / Ctot in =', &
      & (cintbc + cintoc + cintsc + cintsa + cintbg) / &
-     & (Ctot0 + Caso4 + Cabc + Caoc) 
+     & (Ctot0 + Caso4 + Cabc + Caoc)
 
-!      write(1001,*) 'cintoc/Caoc = ', cintoc/Caoc 
-!      write(1002,*) 'cintoc, Caoc = ', cintoc, Caoc 
+!     Dry volume fractions: vsi (sulfate), vbci (BC), voci (OC), vai (background)
+do i = 1, imax
+  vtot      = cbc(i)/rhobc + coc(i)/rhooc + csu12(i)/rhosv + csu3(i)/rhos + cbg(i)/rhobg
+  vcbg(i)   = (cbg(i)/rhobg)/vtot
+  vcbc(i)   = (cbc(i)/rhobc)/vtot
+  vcoc(i)   = (coc(i)/rhooc)/vtot
+  vcsu12(i) = (csu12(i)/rhosv)/vtot
+  vcsu3(i)  = (csu3(i)/rhos)/vtot
+  vcsu(i)   = vcsu12(i) + vcsu3(i)
+  vai(i)    = vcbg(i)
+  vbci(i)   = vcbc(i)
+  voci(i)   = vcoc(i)
+  vsi(i)    = vcsu(i)
+end do
 
-!     Dry volume fractions for H2SO4+(NH4)2SO4, vsi, soot, vbci, oc, voci,
-!     and background aerosol, vai. Note that vsi+vbci+voci+vai=1.  
-do i=1,imax 
- vtot=cbc(i)/rhobc+coc(i)/rhooc+csu12(i)/rhosv+csu3(i)/rhos &
-     &      +cbg(i)/rhobg 
- vcbg(i)=(cbg(i)/rhobg)/vtot
- vcbc(i)=(cbc(i)/rhobc)/vtot
- vcoc(i)=(coc(i)/rhooc)/vtot
- vcsu12(i)=(csu12(i)/rhosv)/vtot
- vcsu3(i)=(csu3(i)/rhos)/vtot
- vcsu(i)=vcsu12(i)+vcsu3(i) 
- vai(i)=vcbg(i)                     ! background (sulfate, OC, BC, SS or DU, or a mixture of two both for kcomp=1&4)
- vbci(i)=vcbc(i)                    ! non-background BC
- voci(i)=vcoc(i)                    ! non-background OC
- vsi(i)=vcsu(i)                     ! non-background sulfate
-enddo
-if(extradiag) then
- do i=1,imax 
-  write(60,*) r(i), vsi(i)
-  write(61,*) r(i), vbci(i)
-  write(62,*) r(i), voci(i)
-  write(63,*) r(i), vai(i) 
- enddo
-endif
+if (extradiag) then
+  do i = 1, imax
+    write(60,*) r(i), vsi(i)
+    write(61,*) r(i), vbci(i)
+    write(62,*) r(i), voci(i)
+    write(63,*) r(i), vai(i)
+  end do
+end if
 
-return
-end  
+end subroutine conteq

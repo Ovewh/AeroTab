@@ -1,23 +1,21 @@
-subroutine condsub (r, imax, diff, mfv, th, alpha, Dm)
+subroutine condsub(r, imax, diff, mfv, th, alpha, Dm)
 
 ! **********************************************************************************
 !     Created by Alf Kirkevåg.
 ! **********************************************************************************
+!
+!     Radius-dependent diffusion coefficients for sulfate or SOA (OM).
 
-!     Calculation of radius dependent diffusion coefficients for sulfate or SOA (OM)
+use shr_kind_mod, only: SHR_KIND_R8, SHR_KIND_IN
 
 implicit none
 
-INTEGER, intent(in)  :: imax
-INTEGER              :: i
-REAL, intent(in)     :: diff, mfv, th, alpha
-REAL, intent(in)     :: r(0:100)
-REAL, intent(out)    :: Dm(0:100)
+integer(SHR_KIND_IN), intent(in)  :: imax
+real(SHR_KIND_R8), intent(in)     :: diff, mfv, th, alpha
+real(SHR_KIND_R8), intent(in)     :: r(0:100)
+real(SHR_KIND_R8), intent(out)    :: Dm(0:100)
 
-do i=0,imax
-  Dm(i)=diff/(r(i)/(r(i)+mfv)+4.0*diff/(alpha*th*r(i)))   ! unit um^2/s
-!       write(*,*) r(i), r(i)*Dm(i)
-enddo
+Dm(0:imax) = diff / (r(0:imax)/(r(0:imax)+mfv) &
+     &        + 4.0_SHR_KIND_R8*diff/(alpha*th*r(0:imax)))  ! unit um^2/s
 
-return
-end
+end subroutine condsub

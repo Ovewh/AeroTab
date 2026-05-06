@@ -12,36 +12,36 @@ subroutine sizemie (imin, imax, r, rbcn, d, vsi, vbci, voci, vai, &
 !     calling the Mie code for each particle size (with subsequent integration 
 !     over the size distribution), and writes the result to file.
 
+use shr_kind_mod, only: SHR_KIND_R8, SHR_KIND_IN, SHR_CONST_PI
 implicit none
 
-LOGICAL  ANYANG, PERFCT, PRNT(2)
-INTEGER  IPOLZN(4,2), NUMMOM, i, imax, j, k, ntype, kcomp, &
-     &         itot, iband, ib, imin, numang, nmom, MAXANG, MOMDIM
-real     pi, e, lam 
-real     xlam(31), xlami(32), xlamb(31), xlame(31) 
-PARAMETER  (MAXANG=40, MOMDIM=10, pi=3.141592654, e=2.718281828)
-REAL     MIMCUT, PMOM(0:MOMDIM,4), XMU(MAXANG), XX(2), Cdry, &
-     &         SPIKE, rmax, lambda1, lmax, betas, betae, dba, &
-     &         dbs, dbe, qsca, qext, qabs, gqsc, ssaltot, gtot, gbetas, &
-     &         dgbs, d, rbcn, ga, catot, rh, faq, fabc, fac, Ctot, Nnat, &
-     &         dbebg, bebg(31),dbabg, babg(31), dbebc, bebc(31), dbabc, &
-     &         babc(31), dbeoc, beoc(31), dbaoc, baoc(31), dbesu, &
-     &         besu(31), dbasu, basu(31), dbewa, bewa(31), dbawa, &
-     &         bawa(31), bebggt1, bebglt1, be, bcgt1, bebcgt1, bebclt1, &
-     &         beocgt1, beoclt1, besugt1, besult1, bewagt1, bewalt1
-real     omega(31), gass(31), bext(31), babs(31), kext(31), &
-     &         fband(31), omch(16), gch(16), bch(16), fb(16)
-real     p_phase, p_phaseint, lamrat, dbacksc, backsc
-real     angext, angabs
-real     r(0:100), dndlrk(0:100), dndlrkny(0:100), vsi(0:100), &
-     &         vbci(0:100), voci(0:100), fki(-1:100), fracdim(0:100), &
-     &         vai(0:100), vssol(0:100), vbcsol(0:100), vocsol(0:100), &
-     &         vasol(0:100), vw(0:100)
-COMPLEX  CREFIN(2), SFORW, SBACK, S1(MAXANG), S2(MAXANG), &
-     &         TFORW(2), TBACK(2), crin, cref(5,31)
-LOGICAL  iband11, iband16, iband440, iband500, iband670, iband870
-LOGICAL  iband550, extradiag
-REAL fombg, vombg, vbcbg, fbcbg
+integer(SHR_KIND_IN), parameter  :: MAXANG = 40, MOMDIM = 10
+logical                          :: ANYANG, PERFCT, PRNT(2)
+integer(SHR_KIND_IN)             :: IPOLZN(4,2), NUMMOM, i, imax, j, k, kcomp, &
+     &                              itot, iband, ib, imin, numang, nmom
+real(SHR_KIND_R8)                :: lam
+real(SHR_KIND_R8)                :: xlam(31), xlami(32), xlamb(31), xlame(31)
+real(SHR_KIND_R8)                :: MIMCUT, PMOM(0:MOMDIM,4), XMU(MAXANG), XX(2), Cdry, &
+     &                              SPIKE, betas, betae, dba, &
+     &                              dbs, dbe, qsca, qext, qabs, gqsc, ssaltot, gtot, gbetas, &
+     &                              dgbs, d, rbcn, ga, catot, rh, faq, fabc, fac, Ctot, Nnat, &
+     &                              dbebg, bebg(31), dbabg, babg(31), dbebc, bebc(31), dbabc, &
+     &                              babc(31), dbeoc, beoc(31), dbaoc, baoc(31), dbesu, &
+     &                              besu(31), dbasu, basu(31), &
+     &                              bebggt1, bebglt1, bebcgt1, bebclt1, &
+     &                              beocgt1, beoclt1, besugt1, besult1
+real(SHR_KIND_R8)                :: omega(31), gass(31), bext(31), babs(31), kext(31), &
+     &                              fband(31), omch(16), gch(16), bch(16), fb(16)
+real(SHR_KIND_R8)                :: lamrat, dbacksc, backsc
+real(SHR_KIND_R8)                :: r(0:100), dndlrk(0:100), dndlrkny(0:100), vsi(0:100), &
+     &                              vbci(0:100), voci(0:100), fki(-1:100), fracdim(0:100), &
+     &                              vai(0:100), vssol(0:100), vbcsol(0:100), vocsol(0:100), &
+     &                              vasol(0:100), vw(0:100)
+complex                          :: CREFIN(2), SFORW, SBACK, S1(MAXANG), S2(MAXANG), &
+     &                              TFORW(2), TBACK(2), crin, cref(5,31)
+logical                          :: iband11, iband16, iband440, iband500, iband670, iband870
+logical                          :: iband550, extradiag
+real(SHR_KIND_R8)                :: fombg, vombg, vbcbg, fbcbg
 
 PERFCT = .false.
 MIMCUT = 1.0e-6
@@ -60,21 +60,19 @@ PRNT(2) = .true.
 !test        
 
 !       initializing optical parameters
-  do iband = 1, 31
-    omega(iband)= 0.0
-    gass(iband) = 0.0
-    bext(iband) = 0.0
-    kext(iband) = 0.0
-    babs(iband) = 0.0
-    bebg(iband) = 0.0
-    babg(iband) = 0.0
-    bebc(iband) = 0.0
-    babc(iband) = 0.0
-    beoc(iband) = 0.0
-    baoc(iband) = 0.0
-    besu(iband) = 0.0
-    basu(iband) = 0.0
-  enddo
+  omega(1:31) = 0.0_SHR_KIND_R8
+  gass(1:31)  = 0.0_SHR_KIND_R8
+  bext(1:31)  = 0.0_SHR_KIND_R8
+  kext(1:31)  = 0.0_SHR_KIND_R8
+  babs(1:31)  = 0.0_SHR_KIND_R8
+  bebg(1:31)  = 0.0_SHR_KIND_R8
+  babg(1:31)  = 0.0_SHR_KIND_R8
+  bebc(1:31)  = 0.0_SHR_KIND_R8
+  babc(1:31)  = 0.0_SHR_KIND_R8
+  beoc(1:31)  = 0.0_SHR_KIND_R8
+  baoc(1:31)  = 0.0_SHR_KIND_R8
+  besu(1:31)  = 0.0_SHR_KIND_R8
+  basu(1:31)  = 0.0_SHR_KIND_R8
 
 do iband = 1, ib
   iband11=.false.
@@ -116,14 +114,14 @@ do iband = 1, ib
     backsc=0.0
   endif
 
-  lamrat=(xlam(iband)/(2*pi))**2
+  lamrat = (xlam(iband)/(2.0_SHR_KIND_R8*SHR_CONST_PI))**2
 
 !       the gross optical parameters for an aerosol mode is found by
 !       integrating over all particle radii (for each wavelength)  
 !        write(*,*) 'imin, imax =', imin, imax
   do i=imin,imax   ! intergration over size
 
-    xx(1)=2*pi*r(i)/xlam(iband)
+    xx(1) = 2.0_SHR_KIND_R8*SHR_CONST_PI*r(i)/xlam(iband)
 
 !         wavelength dependent complex rafractive indices (crin) are
 !         found from linear interpolation of tabulated values for each
@@ -157,18 +155,18 @@ do iband = 1, ib
 !         endif
 !         write(*,*) 'p_phaseint =', p_phaseint
 !         write(*,*) 'CABS(SBACK)**2 =', CABS(SBACK)**2
-!          dbe=pi*r(i)**2*(qext*dndlrkny(i))*d
+!          dbe=SHR_CONST_PI*r(i)**2*(qext*dndlrkny(i))*d
 !          backsc=lamrat*CABS(SBACK)**2*dndlrkny(i)*d                  
 !          write(*,*) 'backsc =', backsc 
 !          write(*,*) 'S =', dbe/backsc
 !test
 
     if(itot.eq.0) then  
-      dbe=pi*r(i)**2*(qext*dndlrk(i))*d
+      dbe=SHR_CONST_PI*r(i)**2*(qext*dndlrk(i))*d
       betae=betae+dbe    
-      dbs=pi*r(i)**2*(qsca*dndlrk(i))*d
+      dbs=SHR_CONST_PI*r(i)**2*(qsca*dndlrk(i))*d
       betas=betas+dbs
-      dgbs=pi*r(i)**2*(qsca*ga*dndlrk(i))*d
+      dgbs=SHR_CONST_PI*r(i)**2*(qsca*ga*dndlrk(i))*d
       gbetas=gbetas+dgbs       
      if(iband11.or.iband16.or.iband440.or.iband500 &
      &        .or.iband550.or.iband670.or.iband870) then
@@ -187,11 +185,11 @@ do iband = 1, ib
       backsc=backsc+dbacksc
      endif
     else   ! itot = 1
-      dbe=pi*r(i)**2*(qext*dndlrkny(i))*d
+      dbe=SHR_CONST_PI*r(i)**2*(qext*dndlrkny(i))*d
       betae=betae+dbe    
-      dbs=pi*r(i)**2*(qsca*dndlrkny(i))*d
+      dbs=SHR_CONST_PI*r(i)**2*(qsca*dndlrkny(i))*d
       betas=betas+dbs
-      dgbs=pi*r(i)**2*(qsca*ga*dndlrkny(i))*d
+      dgbs=SHR_CONST_PI*r(i)**2*(qsca*ga*dndlrkny(i))*d
       gbetas=gbetas+dgbs       
       if(iband11.or.iband16.or.iband440.or.iband500 &
      &        .or.iband550.or.iband670.or.iband870) then
@@ -273,7 +271,6 @@ enddo     ! iband
 
 !    The AEROCOM specific optics look-up tables are made below, by 
 !    writing the results to file (unit=9500) 
-!cccc6ccc1ccccccccc2ccccccccc3ccccccccc4ccccccccc5ccccccccc6ccccccccc7cc
 
 if(ib.eq.31) then  !   xlam(9)=0.44, xlam(11)=0.50, xlam(12)=0.55, xlam(15)=0.67 and xlam(18)=0.87 um 
 
@@ -365,7 +362,6 @@ if(ib.eq.31) then  !   xlam(9)=0.44, xlam(11)=0.50, xlam(12)=0.55, xlam(15)=0.67
 !ANG-
 
 !       find Chandrasekhar-averaged optical parameters for the wide bands
-!cccc6ccc1ccccccccc2ccccccccc3ccccccccc4ccccccccc5ccccccccc6ccccccccc7cc
   call chandrav (ib, xlam, xlamb, xlame, fband, fb, &
      &                   omega, gass, bext, omch, gch, bch) 
 
@@ -422,7 +418,6 @@ elseif(ib.eq.19) then   ! xlam(16)=24.2855, xlam(17)=45, xlam(18)=60, xlam(19)=8
 
 !       no AEROCOM look-up tables needed here in LW
 !       find Chandrasekhar-averaged optical parameters for the wide bands
-!cccc6ccc1ccccccccc2ccccccccc3ccccccccc4ccccccccc5ccccccccc6ccccccccc7cc
   call chandrav (ib, xlam, xlamb, xlame, fband, fb, &
      &                   omega, gass, bext, omch, gch, bch) 
 
@@ -465,7 +460,6 @@ elseif(ib.eq.29) then   ! xlam(11)=0.55 and xlam(16)=0.865
 
 
 !       find Chandrasekhar-averaged optical parameters for the wide bands
-!cccc6ccc1ccccccccc2ccccccccc3ccccccccc4ccccccccc5ccccccccc6ccccccccc7cc
   call chandrav (ib, xlam, xlamb, xlame, fband, fb, &
      &                   omega, gass, bext, omch, gch, bch) 
 
@@ -517,7 +511,6 @@ endif  ! ib=29 or ib=31
 
 !    The CAM-RT / RRTMG optics look-up tables are made below, by writing 
 !    the results to file (unit=9000 for SW, unit=9001 for LW) 
-!cccc6ccc1ccccccccc2ccccccccc3ccccccccc4ccccccccc5ccccccccc6ccccccccc7cc
 
 if(ib.eq.31) then  ! RRTMG SW
 !
@@ -634,10 +627,6 @@ endif
 9500 format(2I3,f8.3,3(x,e10.3),4(x,e12.5))
 9510 format(2I3,f8.3,3(x,e10.3),x,e12.5)
 
-end 
-
-
-
-
+end subroutine sizemie
 
 

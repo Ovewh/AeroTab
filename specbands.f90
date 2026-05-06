@@ -9,16 +9,16 @@ subroutine specbands(ib, xlami, xlam, xlamb, xlame, fband, fb, &
 !     are to be used in Chandrasekhar averaging of optical parameters
 
 use aerotab_config
+use shr_kind_mod, only: SHR_KIND_R8, SHR_KIND_IN, SHR_KIND_CL
 implicit none
 
-CHARACTER*256 :: fname
-INTEGER, intent(in)  :: ib
-INTEGER, intent(out) :: ibcam
-INTEGER              :: iband, ibm, ibmb, ibme, i
-REAL, intent(out)    :: xlami(32), xlam(31), xlamb(31), xlame(31), fband(31), fb(16)
-REAL                 :: flux(5000), Fplanck, Fpint, temp
+character(len=SHR_KIND_CL)        :: fname
+integer(SHR_KIND_IN), intent(in)  :: ib
+integer(SHR_KIND_IN), intent(out) :: ibcam
+integer(SHR_KIND_IN)              :: iband, ibm, ibmb, ibme, i
+real(SHR_KIND_R8), intent(out)    :: xlami(32), xlam(31), xlamb(31), xlame(31), fband(31), fb(16)
+real(SHR_KIND_R8)                 :: flux(5000), temp
 
-!cccc6ccc1ccccccccc2ccccccccc3ccccccccc4ccccccccc5ccccccccc6ccccccccc7cc
 !     define wavelength intervals, depending on desired number of bands
 !     (=ib-1). xlami marks the beginning of the band (um), while xlam (um) 
 !     is the center, where Mie calculations are to be performed. 
@@ -484,18 +484,18 @@ enddo
   endif ! ib=19
 
 
-return
-end 
+end subroutine specbands
 
 
 !********************************************************************
 
-subroutine fsum (ibm,ibmb,ibme,xlamb,xlame)
+subroutine fsum(ibm, ibmb, ibme, xlamb, xlame)
 
+use shr_kind_mod, only: SHR_KIND_R8, SHR_KIND_IN
 implicit none
 
-INTEGER ibm, ibmb, ibme, i
-REAL    xlamb(31), xlame(31), fsol(31), flux, fsolar 
+integer(SHR_KIND_IN)          :: ibm, ibmb, ibme, i
+real(SHR_KIND_R8)             :: xlamb(31), xlame(31), fsol(31), flux, fsolar
 
 fsol(ibm)=0.0
 fsolar=0.0
@@ -510,7 +510,6 @@ do while(i.lt.5000)
 enddo
 write(*,*) 'fsol(ibm)/fsolar =', fsol(ibm)/fsolar      
 
-return
-end 
+end subroutine fsum
 
 !********************************************************************

@@ -159,5 +159,4 @@ diffsoa=1.e8*0.00143*t0**1.75 &
 !      write(*,*) ' diff = ', diff
 !      write(*,*) ' diffsoa = ', diffsoa
 
-return
-end 
+end subroutine constsize

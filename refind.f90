@@ -13,21 +13,21 @@ subroutine refind (lambda, i, ib, iband, cref, crin, kcomp, &
 !      oc, sea-salt, dust and water), and Maxwell Garnetts mixing rule 
 !      between the soot/BC and other components.
 
+use shr_kind_mod, only: SHR_KIND_R8, SHR_KIND_IN
 implicit none
 
-integer, intent(in)  :: i, ib, iband, kcomp
-integer              :: j
-real, intent(in)     :: lambda, rbcn
-real, intent(in)     :: vbcsol(0:100), vocsol(0:100), vssol(0:100)
-real, intent(in)     :: vasol(0:100), vw(0:100)
-real, intent(in)     :: fki(-1:100), r(0:101), fracdim(0:100)
-real                 :: vbc12(0:100), vbcmix(0:100)
-complex, intent(in)  :: cref(5,31)
-complex, intent(out) :: crin
-complex              :: crin0, crin2, crina
-!soa
-real, intent(in)     :: vombg, vbcbg 
-complex crefbg
+integer(SHR_KIND_IN), intent(in)  :: i, ib, iband, kcomp
+integer(SHR_KIND_IN)              :: j
+real(SHR_KIND_R8), intent(in)     :: lambda, rbcn
+real(SHR_KIND_R8), intent(in)     :: vbcsol(0:100), vocsol(0:100), vssol(0:100)
+real(SHR_KIND_R8), intent(in)     :: vasol(0:100), vw(0:100)
+real(SHR_KIND_R8), intent(in)     :: fki(-1:100), r(0:101), fracdim(0:100)
+real(SHR_KIND_R8)                 :: vbcmix(0:100)
+complex, intent(in)               :: cref(5,31)
+complex, intent(out)              :: crin
+complex                           :: crin0, crin2, crina
+real(SHR_KIND_R8), intent(in)     :: vombg, vbcbg
+complex                           :: crefbg
 !
 !     Take into account that the bacground aerosol (1) can be an internal mixture of two constituents:    
 if(kcomp.eq.1) then
@@ -109,6 +109,5 @@ elseif(kcomp.eq.0) then
 endif
 
 
-return
-end 
 
+end subroutine refind

@@ -8,19 +8,20 @@ subroutine tabrefind (kcomp, ib, xlam, cref)
 !      are found from tabulated values for each aerosol component. 
 
 use aerotab_config
+use shr_kind_mod, only: SHR_KIND_R8, SHR_KIND_IN, SHR_KIND_CL
 implicit none
 
-CHARACTER*256 :: fname
-INTEGER, intent(in)  :: kcomp, ib
-INTEGER              :: j, iband
-REAL, intent(in)     :: xlam(31)
-REAL                 :: lam, lamg, nr, nrg, ni, nig
-COMPLEX, intent(out) :: cref(5,31)
+character(len=SHR_KIND_CL)        :: fname
+integer(SHR_KIND_IN), intent(in)  :: kcomp, ib
+integer(SHR_KIND_IN)              :: j, iband
+real(SHR_KIND_R8), intent(in)     :: xlam(31)
+real(SHR_KIND_R8)                 :: lam, lamg, nr, nrg, ni, nig
+complex, intent(out)              :: cref(5,31)
 
 !DiBagio-test+
-INTEGER  ilam, ist
-REAL     lambda(601)
-REAL     nrl(19,601), nil(19,601), nrla(601), nila(601)
+integer(SHR_KIND_IN)  :: ilam, ist
+real(SHR_KIND_R8)     :: lambda(601)
+real(SHR_KIND_R8)     :: nrl(19,601), nil(19,601), nrla(601), nila(601)
 !test-
 
 !     initializing cref-array:
@@ -99,78 +100,7 @@ enddo  ! j=1,5
   enddo ! iband
 
 
-return
-!test+ Di Bagio et al. (2017)
-do ist=1,19
- if(ist.eq.1) then
-fname = TRIM(input_dir)//'CRI_results_Tunisia.txt'
- elseif(ist.eq.2) then
-fname = TRIM(input_dir)//'CRI_results_Taklimakan.txt'
- elseif(ist.eq.3) then
-fname = TRIM(input_dir)//'CRI_results_SaudiArabia.txt'
- elseif(ist.eq.4) then
-fname = TRIM(input_dir)//'CRI_results_Patagonia.txt'
- elseif(ist.eq.5) then
-fname = TRIM(input_dir)//'CRI_results_Niger.txt'
- elseif(ist.eq.6) then
-fname = TRIM(input_dir)//'CRI_results_Namib-2.txt'
- elseif(ist.eq.7) then
-fname = TRIM(input_dir)//'CRI_results_Namib-1.txt'
- elseif(ist.eq.8) then
-fname = TRIM(input_dir)//'CRI_results_Morocco.txt'
- elseif(ist.eq.9) then
-fname = TRIM(input_dir)//'CRI_results_Mauritania.txt'
- elseif(ist.eq.10) then
-fname = TRIM(input_dir)//'CRI_results_Mali.txt'
- elseif(ist.eq.11) then
-fname = TRIM(input_dir)//'CRI_results_Libya.txt'
- elseif(ist.eq.12) then
-fname = TRIM(input_dir)//'CRI_results_Kuwait.txt'
- elseif(ist.eq.13) then
-fname = TRIM(input_dir)//'CRI_results_Gobi.txt'
- elseif(ist.eq.14) then
-fname = TRIM(input_dir)//'CRI_results_Ethiopia.txt'
- elseif(ist.eq.15) then
-fname = TRIM(input_dir)//'CRI_results_Bodele.txt'
- elseif(ist.eq.16) then
-fname = TRIM(input_dir)//'CRI_results_Australia.txt'
- elseif(ist.eq.17) then
-fname = TRIM(input_dir)//'CRI_results_Atacama.txt'
- elseif(ist.eq.18) then
-fname = TRIM(input_dir)//'CRI_results_Arizona.txt'
- elseif(ist.eq.19) then
-fname = TRIM(input_dir)//'CRI_results_Algeria.txt'
- endif
-open(10, file=fname, status='old')
-read(10,*)
- do j=1,601
-   read(10,*)  lambda(j), nrl(ist,j), nil(ist,j)
-   write(66,*) lambda(j), nrl(ist,j)
-   write(67,*) lambda(j), nil(ist,j)
- enddo
-close(10)
-enddo
-
-do j=1,601
-   nrla(j)=0.0
-   nila(j)=0.0
-enddo
-do ist=1,19
-   do j=1,601
-     nrla(j)=nrla(j)+nrl(ist,j) 
-     nila(j)=nila(j)+nil(ist,j) 
-   enddo            
-enddo ! ist
-do j=1,601
-  nrla(j)=nrla(j)/19.0 
-  nila(j)=nila(j)/19.0 
-  write(68,*) lambda(j), nrla(j)
-  write(69,*) lambda(j), nila(j)
-  write(70,*) lambda(j), nrla(j), nila(j)
-enddo            
-!test- 400  write(*,*) 'Di Bagio-loop off'
-
-end
+end subroutine tabrefind
 
 
 

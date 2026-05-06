@@ -9,152 +9,120 @@ subroutine rhsublight (imax, rh, d, r, dndlrkny, vsi, vbci, &
 !     Created by Alf Kirkevåg.
 ! **********************************************************************************
 
-!     Hygroscopic growth is here taken into account for the given 
-!     relative humidity (if iopt=1). New number and mass concentrations 
+!     Hygroscopic growth is here taken into account for the given
+!     relative humidity (if iopt=1). New number and mass concentrations
 !     and volume fractions are calculated in a simplified way like in
 !     conteqlight.f for dry aerosol growth: we here assume homogenous
 !     internal mixing (no r dependency) and that the size distributions
-!     remain log-normal (new R, but unhanged SIGMA).
+!     remain log-normal (new R, but unchanged SIGMA).
+
+use shr_kind_mod, only: SHR_KIND_R8, SHR_KIND_IN, SHR_CONST_PI
 
 implicit none
 
-INTEGER i, imax, j, jmax, itot, kcomp, ismolarh, iopt, irk, ivk
-REAL Ctot, dCtot, rhow, fmax, fmlight, rny, rh, d, faq, pi
-REAL rk, rkny, rknywet, logsk, lnsk, ntot, nk, Nnatk, vkny
-REAL xbc, xdst, xoc, xs, xa, xss, rhda, rhca, rhdss, rhcss
-REAL vombg, vbcbg
-REAL dndlrkny(0:100), r(0:100), vbci(0:100), voci(0:100), &
-     & vsi(0:100), vssol(0:100), vbcsol(0:100), vocsol(0:100), &
-     & vasol(0:100), vw(0:100)
-REAL vssolub(100), vbcsolub(100), vocsolub(100), vasolub(100) 
-REAL fki(-1:100), f(-1:100), fm(-1:100) 
-LOGICAL extradiag
+integer(SHR_KIND_IN), intent(in)    :: imax, itot, kcomp, iopt
+real(SHR_KIND_R8),    intent(in)    :: rhow, rh, d, faq
+real(SHR_KIND_R8),    intent(in)    :: rkny, logsk, Nnatk
+real(SHR_KIND_R8),    intent(in)    :: xbc, xdst, xoc, xs, xa, xss
+real(SHR_KIND_R8),    intent(in)    :: rhda, rhca, rhdss, rhcss
+real(SHR_KIND_R8),    intent(in)    :: vombg, vbcbg
+real(SHR_KIND_R8),    intent(in)    :: r(0:100)
+real(SHR_KIND_R8),    intent(in)    :: vsi(0:100), vbci(0:100), voci(0:100)
+real(SHR_KIND_R8),    intent(inout) :: Ctot
+real(SHR_KIND_R8),    intent(out)   :: rknywet
+real(SHR_KIND_R8),    intent(out)   :: dndlrkny(0:100)
+real(SHR_KIND_R8),    intent(out)   :: vssol(0:100), vbcsol(0:100), vocsol(0:100)
+real(SHR_KIND_R8),    intent(out)   :: vasol(0:100), vw(0:100)
+real(SHR_KIND_R8),    intent(out)   :: fki(-1:100)
+logical,              intent(in)    :: extradiag
 
-PARAMETER  (pi=3.141592654)
+integer(SHR_KIND_IN) :: i, irk, ivk
+real(SHR_KIND_R8)    :: fmax, fmlight, lnsk, ntot, vkny
+real(SHR_KIND_R8)    :: f(-1:100), fm(-1:100)
 
 !     Initializing local arrays
-do i=-1,100
-  f(i)=0.0
-  fm(i)=0.0
-  fki(i)=0.0
-enddo
-do i=0,100
-  vssol(i)=0.0
-  vbcsol(i)=0.0
-  vocsol(i)=0.0
-  vasol(i)=0.0
-  vw(i)=0.0
-enddo
-do i=1,100
-  vssolub(i)=0.0
-  vbcsolub(i)=0.0
-  vocsolub(i)=0.0
-  vasolub(i)=0.0
-enddo
+f(-1:100)   = 0.0_SHR_KIND_R8
+fm(-1:100)  = 0.0_SHR_KIND_R8
+fki(-1:100) = 0.0_SHR_KIND_R8
+vssol(0:100)  = 0.0_SHR_KIND_R8
+vbcsol(0:100) = 0.0_SHR_KIND_R8
+vocsol(0:100) = 0.0_SHR_KIND_R8
+vasol(0:100)  = 0.0_SHR_KIND_R8
+vw(0:100)     = 0.0_SHR_KIND_R8
 
 !     Initialize wet volume fractions for sulfate, vssol, soot, vbcsol,
-!     and background aerosol, vasol. Note that the background aerosol 
-!     consists of an internal mixture of two constituents for kcomp=1 
-!     (Sulfate and OM) and kcomp=4 (OM and BC)
-do i=1,imax
-  vssol(i)=vsi(i)                      ! non-background sulfate
-  vbcsol(i)=vbci(i)                    ! non-background BC
-  vocsol(i)=voci(i)                    ! non-background OC
-  vasol(i)=max(1.0-vsi(i)-vbci(i)-voci(i),0.0)  ! background (sulfate, OC, BC, SS or DU, or a mixture of two if kcomp = 1 or 4)
-enddo
+!     and background aerosol, vasol.
+vssol(1:imax)  = vsi(1:imax)
+vbcsol(1:imax) = vbci(1:imax)
+vocsol(1:imax) = voci(1:imax)
+vasol(1:imax)  = max(1.0_SHR_KIND_R8 - vsi(1:imax) - vbci(1:imax) - voci(1:imax), 0.0_SHR_KIND_R8)
 
-!     subroutine koehler solves the koehler equation to find wet particle 
+!     subroutine koehler solves the koehler equation to find wet particle
 !     radii for a given relative humidity, rh.
 call koehler (d, imax, r, vsi, vbci, voci, vombg, vbcbg, &
      & rh, f, fm, itot, faq, kcomp, iopt, xbc, xdst, xoc, xs, xa, xss, &
      & rhda, rhca, rhdss, rhcss)
 
-do i=-1,imax
-  if(i.le.0) then
-    f(i)=1.0
-    fm(i)=1.0
-  endif
-!       fki is for use in sub-routine refind
-  fki(i)=f(i)
-!        write(*,*) 'i, fki(i) = ', i, fki(i)
-enddo
-fmax=1.0
-do i=1,imax
-  if(fm(i).gt.fmax) then
-    fmax=fm(i)
-  endif
-enddo
+do i = -1, imax
+  if (i <= 0) then
+    f(i)  = 1.0_SHR_KIND_R8
+    fm(i) = 1.0_SHR_KIND_R8
+  end if
+  fki(i) = f(i)
+end do
+fmax = maxval(fm(1:imax))
 
-!     Find i-value with r(i) clostest to rkny          
-irk=NINT(1.0+(3.0+log10(rkny))/d)
+!     Find i-value with r(i) closest to rkny
+irk = nint(1.0_SHR_KIND_R8 + (3.0_SHR_KIND_R8 + log10(rkny)) / d)
 write(*,*) 'irk = ', irk
 write(*,*) 'fm(irk) = ', fm(irk)
-!     Find i-value with r(i) clostest to vkny, which is the
-!     corresponding median r for the volume size distribution
+!     Find i-value with r(i) closest to vkny (median r for volume distribution)
 !     From Seinfeld & Pandis "ACP" 1998 (Eq. 7.52):
-lnsk=log(10**logsk)
-vkny=0.5*exp(log(2.0*rkny)+3.0*lnsk**2)
-ivk=min(NINT(1.0+(3.0+log10(vkny))/d),imax)
+lnsk = log(10.0_SHR_KIND_R8**logsk)
+vkny = 0.5_SHR_KIND_R8 * exp(log(2.0_SHR_KIND_R8*rkny) + 3.0_SHR_KIND_R8*lnsk**2)
+ivk  = min(nint(1.0_SHR_KIND_R8 + (3.0_SHR_KIND_R8 + log10(vkny)) / d), imax)
 write(*,*) 'ivk = ', ivk
-!
 
-!     New modal radius including hygroscopic growth based on
-!     modal radius for the volume size distribution      
-fmlight=fm(ivk)
-rknywet=rkny*fmlight
-!test++
-!      rknywet=rkny*fmax
-!test--
+!     New modal radius including hygroscopic growth
+fmlight = fm(ivk)
+rknywet = rkny * fmlight
 write(*,*) 'fmlight = ', fmlight
 write(*,*) 'fmax = ', fmax
 write(*,*) "rkny, rknywet = ", rkny, rknywet
 
-!     The new log-normal number size distribution dndlrkny is calculated
-!     and tested for conservation of particle number      
-ntot=0.0
-do i=0,imax
-  nk=(1.0/logsk)*exp(-0.5*(log10(r(i)/rknywet)/logsk)**2.0)
-  dndlrkny(i)=Nnatk*nk/sqrt(2.0*pi)
-  ntot=ntot+dndlrkny(i)*d
-enddo
+!     New log-normal number size distribution
+dndlrkny(0:imax) = (Nnatk/logsk) &
+     &             * exp(-0.5_SHR_KIND_R8*(log10(r(0:imax)/rknywet)/logsk)**2) &
+     &             / sqrt(2.0_SHR_KIND_R8*SHR_CONST_PI)
+ntot = sum(dndlrkny(0:imax)) * d
 write(*,*) 'ntot =', ntot
 
-!     New volume fractions for sulfate, vssol, soot, vbcsol, oc, vocsol, 
-!     background aerosol, vasol, and water, vw, after hygroscopic growth. 
-!     Here vssol+vbcsol+vocsol+vasol+vw=1.
-do i=1,imax
-   vssol(i)=vsi(i)*fmlight**(-3.0)
-   vbcsol(i)=vbci(i)*fmlight**(-3.0)
-   vocsol(i)=voci(i)*fmlight**(-3.0)
-   vasol(i)=max(1.0-vsi(i)-vbci(i)-voci(i),0.0) &
-     &    * fmlight**(-3.0)
-   vw(i)=1.0-min(vssol(i)+vbcsol(i)+vocsol(i)+vasol(i),1.0)
- enddo       
+!     New volume fractions after hygroscopic growth (vssol+vbcsol+vocsol+vasol+vw=1)
+vssol(1:imax)  = vsi(1:imax)  * fmlight**(-3.0_SHR_KIND_R8)
+vbcsol(1:imax) = vbci(1:imax) * fmlight**(-3.0_SHR_KIND_R8)
+vocsol(1:imax) = voci(1:imax) * fmlight**(-3.0_SHR_KIND_R8)
+vasol(1:imax)  = max(1.0_SHR_KIND_R8 - vsi(1:imax) - vbci(1:imax) - voci(1:imax), 0.0_SHR_KIND_R8) &
+     &           * fmlight**(-3.0_SHR_KIND_R8)
+vw(1:imax)     = 1.0_SHR_KIND_R8 &
+     &           - min(vssol(1:imax)+vbcsol(1:imax)+vocsol(1:imax)+vasol(1:imax), 1.0_SHR_KIND_R8)
 
 !     Additional output (for testing purposes only)
-if(extradiag) then
- do i=1,imax      
-  write(132,100) r(i), vssol(i)
-  write(133,100) r(i), vbcsol(i)
-  write(134,100) r(i), vocsol(i)
-  write(135,100) r(i), vasol(i)
-  write(136,100) r(i), vw(i)
- enddo
-endif
+if (extradiag) then
+  do i = 1, imax
+    write(132,100) r(i), vssol(i)
+    write(133,100) r(i), vbcsol(i)
+    write(134,100) r(i), vocsol(i)
+    write(135,100) r(i), vasol(i)
+    write(136,100) r(i), vw(i)
+  end do
+end if
 
-!     condensed water contribution, dCtot, to the total aerosol 
-!     concentration, Ctot (ug/m**-3) 
-do i=1,imax 
-  dCtot=1.0e-3*(4.0*pi/3.0)*r(i)**3.0 &
-     &        *(rhow*vw(i)*dndlrkny(i))*d
-  Ctot=Ctot+dCtot                  
-enddo
+!     condensed water contribution to total aerosol concentration Ctot (ug/m^3)
+Ctot = Ctot + 1.0e-3_SHR_KIND_R8 * (4.0_SHR_KIND_R8*SHR_CONST_PI/3.0_SHR_KIND_R8) &
+     &        * d * rhow * sum(r(1:imax)**3 * vw(1:imax) * dndlrkny(1:imax))
 write(*,*) 'Wetted Ctot =', Ctot
 write(999,*) 'Wetted Ctot =', Ctot
 
-
 100 format(2(x,e10.4))
 
-return
-end
-
+end subroutine rhsublight

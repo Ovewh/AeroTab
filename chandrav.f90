@@ -142,15 +142,14 @@ call chsub (ibm, ibmb, ibme, fb, fband, &
  endif ! ib = 29 or 31
 
 
-return
-end
+end subroutine chandrav
 
 
 !*************************************************************************
 !     Here the Chandrasekhar averaging itself is carried out (weighting
 !     of optical properties with the spectrally resolved TOA irradiance).
 
-subroutine chsub (ibm, ibmb, ibme, fb, fband, &
+subroutine chsub(ibm, ibmb, ibme, fb, fband, &
      &            omega, gass, bext, omch, gch, bch)
 
 use shr_kind_mod, only: SHR_KIND_IN, SHR_KIND_R8
@@ -179,5 +178,4 @@ bch(ibm) =bch(ibm)/fb(ibm)
 !      write(127,*) 'i, fb =', ibm, fb(ibm)
 !      write(*,*) 'i, fb, bch =', ibm, fb(ibm), bch(ibm)
 
-return
-end
+end subroutine chsub

@@ -8,11 +8,12 @@ subroutine openfiles(kcomp,iopt,ib,extradiag)
 ! **********************************************************************************
 
 use aerotab_config
+use shr_kind_mod, only: SHR_KIND_IN, SHR_KIND_CL
 
 implicit none
-integer, intent(in) :: kcomp, iopt, ib
-logical, intent(in) :: extradiag
-character*256 :: fname
+integer(SHR_KIND_IN), intent(in)  :: kcomp, iopt, ib
+logical, intent(in)               :: extradiag
+character(len=SHR_KIND_CL)        :: fname
 
  fname = TRIM(runlog_file)
  open(999, file=fname, status='unknown')
@@ -193,5 +194,4 @@ if(extradiag) then
 
 endif
 
-return
-end
+end subroutine openfiles

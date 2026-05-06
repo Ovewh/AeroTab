@@ -16,14 +16,15 @@ subroutine hygro (rh, xbc, xdst, xoc, xs, xa, xss, &
 
 use commondefinitions
 use aerotab_config
+use shr_kind_mod, only: SHR_KIND_R8
 
 implicit none
 
-REAL, intent(in)  :: rh
-REAL, intent(out) :: xbc, xdst, xoc, xs, xa, xss
-REAL, intent(out) :: rhda, rhca, rhdss, rhcss
-REAL              :: x, xcam
-REAL              :: get_hygroscopicity
+real(SHR_KIND_R8), intent(in)  :: rh
+real(SHR_KIND_R8), intent(out) :: xbc, xdst, xoc, xs, xa, xss
+real(SHR_KIND_R8), intent(out) :: rhda, rhca, rhdss, rhcss
+real(SHR_KIND_R8)              :: xcam
+real(SHR_KIND_R8)              :: get_hygroscopicity
 
 !     Soot/BC (aerosoltype 2 in CAM5-Oslo), 
 !     a practically hydrophobic component.
@@ -125,22 +126,21 @@ elseif(rh.lt.rhcss) then
   xss=xbc
 endif
 
-return
-end  
+end subroutine hygro
 
 
 !******************************************************************
 
-function get_hygroscopicity (typeindex) result(hygroscopicity)
+function get_hygroscopicity(typeindex) result(hygroscopicity)
 
 use commondefinitions
+use shr_kind_mod, only: SHR_KIND_R8
 
 implicit none
-integer, intent(in) :: typeindex 
-real hygroscopicity
-real Mw, rhow
-
-data Mw, rhow / 1.8016e1, 1.0e3 /
+integer, intent(in)   :: typeindex
+real(SHR_KIND_R8)     :: hygroscopicity
+real(SHR_KIND_R8), parameter :: Mw   = 1.8016e1_SHR_KIND_R8
+real(SHR_KIND_R8), parameter :: rhow = 1.0e3_SHR_KIND_R8
 
 hygroscopicity = &
      &         aerosol_type_soluble_mass_fraction(typeindex) &
@@ -149,6 +149,6 @@ hygroscopicity = &
      &       * Mw/aerosol_type_molecular_weight(typeindex) &
      &       * aerosol_type_density(typeindex)/rhow
 
-end function
+end function get_hygroscopicity
 
 !******************************************************************

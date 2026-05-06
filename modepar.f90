@@ -1,4 +1,3 @@
-!cccc6ccc1ccccccccc2ccccccccc3ccccccccc4ccccccccc5ccccccccc6ccccccccc7cc
 subroutine modepar(kcomp, ksol, imini, Nnat, rk, logsk, &
      & rhosv, rhob, frombg, frbcbg, catot, catote, relh, &
      & frac, frabc, fraq, alpha)
@@ -27,26 +26,31 @@ subroutine modepar(kcomp, ksol, imini, Nnat, rk, logsk, &
 !     (old values are commented as "co").
 
 use commondefinitions
+use shr_kind_mod, only: SHR_KIND_R8, SHR_KIND_IN
 
 implicit none
 
-INTEGER  imini, kcomp, ksol, icat
-REAL Nnat, rk, r0, rbcn, logsk, logs0, alpha
-REAL rhobc, rhooc, rhosv, rhob
-REAL catot(6), frac(6), frabc(6), fraq(6), relh(10)
-REAL frombg(6), frbcbg(6)
-REAL catote(16)
+integer(SHR_KIND_IN)          :: imini, kcomp, ksol, icat
+real(SHR_KIND_R8)             :: Nnat, rk, logsk, alpha
+real(SHR_KIND_R8)             :: rhosv, rhob
+real(SHR_KIND_R8)             :: catot(6), frac(6), frabc(6), fraq(6), relh(10)
+real(SHR_KIND_R8)             :: frombg(6), frbcbg(6)
+real(SHR_KIND_R8)             :: catote(16)
 
 Nnat=1.0    ! cm^(-3) normalized size distribution
 
-if(kcomp.ge.5) then  ! dummy array (defined but not used)
-  catote=(/ 1e-10, 1e-10, 1e-10, 1e-10, 1e-10, 1e-10, 1e-10, &
-     & 1e-10, 1e-10, 1e-10, 1e-10, 1e-10, 1e-10, 1e-10, 1e-10, 1e-10 /)
-endif
-if(kcomp.ge.1.and.kcomp.le.4) then  ! dummy array (defined but not used)
-  catot=(/ 1e-10, 1e-10, 1e-10, 1e-10, 1e-10, 1e-10 /)
-  catot(1)=1.e-10
-endif
+if (kcomp >= 5) then  ! dummy array (defined but not used)
+  catote = [1.0e-10_SHR_KIND_R8, 1.0e-10_SHR_KIND_R8, 1.0e-10_SHR_KIND_R8, &
+     &      1.0e-10_SHR_KIND_R8, 1.0e-10_SHR_KIND_R8, 1.0e-10_SHR_KIND_R8, &
+     &      1.0e-10_SHR_KIND_R8, 1.0e-10_SHR_KIND_R8, 1.0e-10_SHR_KIND_R8, &
+     &      1.0e-10_SHR_KIND_R8, 1.0e-10_SHR_KIND_R8, 1.0e-10_SHR_KIND_R8, &
+     &      1.0e-10_SHR_KIND_R8, 1.0e-10_SHR_KIND_R8, 1.0e-10_SHR_KIND_R8, &
+     &      1.0e-10_SHR_KIND_R8]
+end if
+if (kcomp >= 1 .and. kcomp <= 4) then  ! dummy array (defined but not used)
+  catot = [1.0e-10_SHR_KIND_R8, 1.0e-10_SHR_KIND_R8, 1.0e-10_SHR_KIND_R8, &
+     &     1.0e-10_SHR_KIND_R8, 1.0e-10_SHR_KIND_R8, 1.0e-10_SHR_KIND_R8]
+end if
 catote(1)=1.e-10
 catot(1)=1.e-10
 
@@ -179,30 +183,28 @@ endif
 
 !     define input arrays for tabulated optical parameters:
 !     relative humidity, RH
-relh =(/ 0.0, 0.37, 0.47, 0.65, 0.75, 0.80, &
-     &                    0.85, 0.90, 0.95, 0.995 /)
+relh = [0.0_SHR_KIND_R8, 0.37_SHR_KIND_R8, 0.47_SHR_KIND_R8, 0.65_SHR_KIND_R8, &
+     &  0.75_SHR_KIND_R8, 0.80_SHR_KIND_R8, 0.85_SHR_KIND_R8, 0.90_SHR_KIND_R8, &
+     &  0.95_SHR_KIND_R8, 0.995_SHR_KIND_R8]
 !     the mass fraction OC/(OC + H2SO4) for the background aerosol of kcomp=1
-!o      frombg=(/ 0.0, 0.1, 0.3, 0.5, 0.7, 0.999 /)
-frombg=(/ 0.0, 0.2, 0.4, 0.6, 0.8, 1.0 /)
+frombg = [0.0_SHR_KIND_R8, 0.2_SHR_KIND_R8, 0.4_SHR_KIND_R8, &
+     &    0.6_SHR_KIND_R8, 0.8_SHR_KIND_R8, 1.0_SHR_KIND_R8]
 !     the mass fraction BC/(BC + OC) for the background aerosol of kcomp=4
-!o      frbcbg=(/ 0.0, 0.1, 0.3, 0.5, 0.7, 0.999 /)
-frbcbg(1)=1.e-10 
+frbcbg(1) = 1.0e-10_SHR_KIND_R8
 do icat=2,6
    frbcbg(icat)=10**((icat-1)/4.0-1.25)
 enddo
 !     the fraction (internally mixed BC+OC)/(internally mixed BC+OC+SO4)  (from coag. and cond.)
-!o      frac=(/ 0.0, 0.1, 0.3, 0.5, 0.7, 0.999 /)
-frac=(/ 0.0, 0.2, 0.4, 0.6, 0.8, 1.0 /)
+frac = [0.0_SHR_KIND_R8, 0.2_SHR_KIND_R8, 0.4_SHR_KIND_R8, &
+     &  0.6_SHR_KIND_R8, 0.8_SHR_KIND_R8, 1.0_SHR_KIND_R8]
 !     the fraction (internally mixed BC)/(internally mixed BC+OC)  (from coag.)
-!o      frabc=(/ 0.0, 0.01, 0.1, 0.3, 0.7, 0.999 /)
-frabc(1)=1.e-10 
+frabc(1) = 1.0e-10_SHR_KIND_R8
 do icat=2,6
    frabc(icat)=10**((icat-1)/4.0-1.25)
 enddo
-!     the fraction (internally mixed (NH4)2SO4 from cloud processing)/(all internally mixed 
+!     the fraction (internally mixed (NH4)2SO4 from cloud processing)/(all internally mixed
 !     H2SO4 and (NH4)2SO4 from cloud processing, coag. and cond.)
-!o      fraq=(/ 0.0, 0.25, 0.50, 0.75, 0.85, 1.0 /)
-fraq=(/ 0.0, 0.2, 0.4, 0.6, 0.8, 1.0 /)
+fraq = [0.0_SHR_KIND_R8, 0.2_SHR_KIND_R8, 0.4_SHR_KIND_R8, &
+     &  0.6_SHR_KIND_R8, 0.8_SHR_KIND_R8, 1.0_SHR_KIND_R8]
 
-return
-end 
+end subroutine modepar

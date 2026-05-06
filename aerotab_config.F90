@@ -110,7 +110,7 @@ MODULE aerotab_config
    CHARACTER(SHR_KIND_CL) :: runlog_file = 'runlog.dat'
 
    ! Kcomp selection for background modes
-   INTEGER(SHR_KIND_IN), DIMENSION(11) :: kcomp_list = (/0,1,2,3,4,5,6,7,8,9,10/)
+   INTEGER(SHR_KIND_IN), DIMENSION(11) :: kcomp_list = [0,1,2,3,4,5,6,7,8,9,10]
    INTEGER(SHR_KIND_IN) :: nkcomp = 11
 
    ! Loop bounds for the look-up table index loops

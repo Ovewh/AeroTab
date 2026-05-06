@@ -14,13 +14,14 @@ subroutine tableinfo (kcomp, xbc, xdst, xoc, xs, xa, xss, relh, &
 ! **********************************************************************************
 
 use commondefinitions
+use shr_kind_mod, only: SHR_KIND_R8, SHR_KIND_IN
 
 implicit none
 
-INTEGER, intent(in) :: kcomp, ib, ibcam, itilp
-INTEGER             :: i, iu, iumax, iunr(3)
-REAL, intent(in)    :: xbc, xoc, xs, xa, xss, xdst
-REAL, intent(in)    :: relh(10), catote(16), catot(6), fac(6), fbc(6), faq(6), &
+integer(SHR_KIND_IN), intent(in)  :: kcomp, ib, ibcam, itilp
+integer(SHR_KIND_IN)              :: i, iu, iumax, iunr(3)
+real(SHR_KIND_R8), intent(in)     :: xbc, xoc, xs, xa, xss, xdst
+real(SHR_KIND_R8), intent(in)     :: relh(10), catote(16), catot(6), fac(6), fbc(6), faq(6), &
      & fombg(6), fbcbg(6)
 
 if(itilp.eq.1) then
@@ -364,5 +365,4 @@ enddo ! i (iu value)
 400 format(6(x,e10.4))
 500 format(10(x,e9.3))
 
-return
-end  
+end subroutine tableinfo
