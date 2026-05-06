@@ -14,6 +14,7 @@ subroutine rhsub (imax, rh, d, r, rp, dndlrkny, vsi, vbci, voci, &
 !     and volume fractions are calculated.
 
 use shr_kind_mod, only: SHR_KIND_R8, SHR_KIND_IN, SHR_CONST_PI
+use aerotab_logging
 
 implicit none
 
@@ -32,6 +33,7 @@ real(SHR_KIND_R8),    intent(out)   :: fki(-1:100)
 logical,              intent(in)    :: extradiag
 
 integer(SHR_KIND_IN) :: i, j, jmax
+character(len=200)   :: logmsg
 real(SHR_KIND_R8)    :: fmax, rny
 real(SHR_KIND_R8)    :: dninc(0:100), dip(0:100), dncny(0:100)
 real(SHR_KIND_R8)    :: vssolub(100), vbcsolub(100), vocsolub(100), vasolub(100)
@@ -79,7 +81,8 @@ fmax = maxval(fm(1:imax))
 !     the total iteration number jmax must be sufficiently large to
 !     satisfy the stability criterium for the continuity equation.
 jmax = int(log10(fmax)/d) + 1
-write(*,*) 'fmax, jmax =', fmax, jmax
+write(logmsg, *) 'fmax, jmax =', fmax, jmax
+call log_write(LOG_INFO, 'rhsub', logmsg)
 
 !     determine the increment of log(r/um) at r=rp, i.e. in the center of
 !     the size bin, dip (chosen to be the same for every time step).
@@ -142,8 +145,8 @@ end if
 !     condensed water contribution to total aerosol concentration Ctot (ug/m^3)
 Ctot = Ctot + 1.0e-3_SHR_KIND_R8 * (4.0_SHR_KIND_R8*SHR_CONST_PI/3.0_SHR_KIND_R8) &
      &        * d * rhow * sum(r(1:imax)**3 * vw(1:imax) * dndlrkny(1:imax))
-write(*,*) 'Wetted Ctot =', Ctot
-write(999,*) 'Wetted Ctot =', Ctot
+write(logmsg, *) 'Wetted Ctot =', Ctot
+call log_write(LOG_INFO, 'rhsub', logmsg)
 
 100 format(2(x,e10.4))
 

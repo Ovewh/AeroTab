@@ -17,6 +17,7 @@ subroutine rhsublight (imax, rh, d, r, dndlrkny, vsi, vbci, &
 !     remain log-normal (new R, but unchanged SIGMA).
 
 use shr_kind_mod, only: SHR_KIND_R8, SHR_KIND_IN, SHR_CONST_PI
+use aerotab_logging
 
 implicit none
 
@@ -37,6 +38,7 @@ real(SHR_KIND_R8),    intent(out)   :: fki(-1:100)
 logical,              intent(in)    :: extradiag
 
 integer(SHR_KIND_IN) :: i, irk, ivk
+character(len=200)   :: logmsg
 real(SHR_KIND_R8)    :: fmax, fmlight, lnsk, ntot, vkny
 real(SHR_KIND_R8)    :: f(-1:100), fm(-1:100)
 
@@ -74,28 +76,35 @@ fmax = maxval(fm(1:imax))
 
 !     Find i-value with r(i) closest to rkny
 irk = nint(1.0_SHR_KIND_R8 + (3.0_SHR_KIND_R8 + log10(rkny)) / d)
-write(*,*) 'irk = ', irk
-write(*,*) 'fm(irk) = ', fm(irk)
+write(logmsg, *) 'irk = ', irk
+call log_write(LOG_DEBUG, 'rhsublight', logmsg)
+write(logmsg, *) 'fm(irk) = ', fm(irk)
+call log_write(LOG_DEBUG, 'rhsublight', logmsg)
 !     Find i-value with r(i) closest to vkny (median r for volume distribution)
 !     From Seinfeld & Pandis "ACP" 1998 (Eq. 7.52):
 lnsk = log(10.0_SHR_KIND_R8**logsk)
 vkny = 0.5_SHR_KIND_R8 * exp(log(2.0_SHR_KIND_R8*rkny) + 3.0_SHR_KIND_R8*lnsk**2)
 ivk  = min(nint(1.0_SHR_KIND_R8 + (3.0_SHR_KIND_R8 + log10(vkny)) / d), imax)
-write(*,*) 'ivk = ', ivk
+write(logmsg, *) 'ivk = ', ivk
+call log_write(LOG_DEBUG, 'rhsublight', logmsg)
 
 !     New modal radius including hygroscopic growth
 fmlight = fm(ivk)
 rknywet = rkny * fmlight
-write(*,*) 'fmlight = ', fmlight
-write(*,*) 'fmax = ', fmax
-write(*,*) "rkny, rknywet = ", rkny, rknywet
+write(logmsg, *) 'fmlight = ', fmlight
+call log_write(LOG_DEBUG, 'rhsublight', logmsg)
+write(logmsg, *) 'fmax = ', fmax
+call log_write(LOG_DEBUG, 'rhsublight', logmsg)
+write(logmsg, *) 'rkny, rknywet =', rkny, rknywet
+call log_write(LOG_DEBUG, 'rhsublight', logmsg)
 
 !     New log-normal number size distribution
 dndlrkny(0:imax) = (Nnatk/logsk) &
      &             * exp(-0.5_SHR_KIND_R8*(log10(r(0:imax)/rknywet)/logsk)**2) &
      &             / sqrt(2.0_SHR_KIND_R8*SHR_CONST_PI)
 ntot = sum(dndlrkny(0:imax)) * d
-write(*,*) 'ntot =', ntot
+write(logmsg, *) 'ntot =', ntot
+call log_write(LOG_INFO, 'rhsublight', logmsg)
 
 !     New volume fractions after hygroscopic growth (vssol+vbcsol+vocsol+vasol+vw=1)
 vssol(1:imax)  = vsi(1:imax)  * fmlight**(-3.0_SHR_KIND_R8)
@@ -120,8 +129,8 @@ end if
 !     condensed water contribution to total aerosol concentration Ctot (ug/m^3)
 Ctot = Ctot + 1.0e-3_SHR_KIND_R8 * (4.0_SHR_KIND_R8*SHR_CONST_PI/3.0_SHR_KIND_R8) &
      &        * d * rhow * sum(r(1:imax)**3 * vw(1:imax) * dndlrkny(1:imax))
-write(*,*) 'Wetted Ctot =', Ctot
-write(999,*) 'Wetted Ctot =', Ctot
+write(logmsg, *) 'Wetted Ctot =', Ctot
+call log_write(LOG_INFO, 'rhsublight', logmsg)
 
 100 format(2(x,e10.4))
 

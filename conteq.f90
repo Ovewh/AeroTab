@@ -17,6 +17,7 @@ subroutine conteq(r, rp, rbcn, d, itot, imax, ictot, &
 !     internally mixed with the background aerosol are calculated here.
 
 use shr_kind_mod, only: SHR_KIND_R8, SHR_KIND_IN, SHR_CONST_PI, SHR_CONST_E
+use aerotab_logging
 implicit none
 
 integer(SHR_KIND_IN), intent(in)  :: imax, imini, itot, ictot, ictote, &
@@ -56,6 +57,7 @@ real(SHR_KIND_R8)                 :: p1, p2
 real(SHR_KIND_R8), intent(in)     :: fac, vombg, vbcbg
 real(SHR_KIND_R8)                 :: rhobg, rhorbc(0:100)
 logical, intent(in)               :: extradiag
+character(len=200)                :: logmsg
 
 real(SHR_KIND_R8), parameter :: rcmin = 0.05_SHR_KIND_R8
 real(SHR_KIND_R8), parameter :: rcmax = 0.2_SHR_KIND_R8
@@ -157,7 +159,8 @@ outer: do
         jmax = 10000
         if (ifaq == 6) jmax = 20000
       end if
-      write(*,*) 'jmax, ix =', jmax, ix
+      write(logmsg, *) 'jmax, ix =', jmax, ix
+      call log_write(LOG_DEBUG, 'conteq', logmsg)
     end if
 
     exit inner
@@ -219,7 +222,10 @@ outer: do
       if (k == 1) ic = i
     end do
     Nag = dndlrkny(ic)*log10(rp(ic)/rc)
-    if (Nag < 0.0_SHR_KIND_R8) write(*,*) 'ic, dndlrkny =', ic, dndlrkny(ic)
+    if (Nag < 0.0_SHR_KIND_R8) then
+      write(logmsg, *) 'ic, dndlrkny =', ic, dndlrkny(ic)
+      call log_write(LOG_VERBOSE, 'conteq', logmsg)
+    end if
     do i = ic+1, imax
       Nag = Nag + dndlrkny(i)*d
     end do
@@ -242,7 +248,10 @@ outer: do
       dip(i) = log10(SHR_CONST_E) * ((1.0_SHR_KIND_R8 + 3.0e12_SHR_KIND_R8*dv &
      &          / (4.0_SHR_KIND_R8*SHR_CONST_PI*rp(i)**3))**(1.0_SHR_KIND_R8/3.0_SHR_KIND_R8) &
      &          - 1.0_SHR_KIND_R8)
-      if (dip(i) < 0.0_SHR_KIND_R8) write(*,*) 'r, dip =', r(i), dip(i)
+      if (dip(i) < 0.0_SHR_KIND_R8) then
+        write(logmsg, *) 'r, dip =', r(i), dip(i)
+        call log_write(LOG_VERBOSE, 'conteq', logmsg)
+      end if
       dqbc(i)   = 1.0e9_SHR_KIND_R8*rhobc*dvcoa*dndlrkny(i)
       dqoc(i)   = 1.0e9_SHR_KIND_R8*rhooc*(dvcoaoc+dvconsoa)*dndlrkny(i)
       dqsu12(i) = 1.0e9_SHR_KIND_R8*rhosv*(dvcon+dvcos)*dndlrkny(i)
@@ -313,7 +322,8 @@ outer: do
       vaeros = vaeros + p2*r(i)**3*dndlrkny(i)*d
     end if
   end do
-  write(*,*) 'Nt / Ntot = :', nt / ntot
+  write(logmsg, *) 'Nt / Ntot = :', nt / ntot
+  call log_write(LOG_INFO, 'conteq', logmsg)
 
   if (((nt/ntot < 0.95_SHR_KIND_R8 .or. nt/ntot > 1.05_SHR_KIND_R8) &
      &  .and. jmax <= 300000) &
@@ -321,7 +331,8 @@ outer: do
      &  .and. jmax > 300000)) then
     jmax    = jmax * 2
     incjmax = 1
-    write(*,*) 'jmax_ny, ix =', jmax, ix
+    write(logmsg, *) 'jmax_ny, ix =', jmax, ix
+    call log_write(LOG_DEBUG, 'conteq', logmsg)
     cycle outer
   end if
 
@@ -395,15 +406,14 @@ if (kcomp == 0) then
   end do
 end if
 
-write(*,*) 'Cbc, Coc, Csu12, Csu3 og Cbg ='
-write(*,*) cintbc, cintoc, cintsc, cintsa, cintbg
-write(*,*) 'Ctot integrated / Ctot in =', &
+call log_write(LOG_INFO, 'conteq', 'Cbc, Coc, Csu12, Csu3, Cbg =')
+if (log_level >= LOG_INFO) write(log_unit, *) cintbc, cintoc, cintsc, cintsa, cintbg
+write(logmsg, *) 'Ctot integrated / Ctot in =', &
      & (cintbc + cintoc + cintsc + cintsa + cintbg) / &
      & (Ctot0 + Caso4 + Cabc + Caoc)
-write(999,*) 'Ntot integrated / Ntot in =', nt / ntot
-write(999,*) 'Ctot integrated / Ctot in =', &
-     & (cintbc + cintoc + cintsc + cintsa + cintbg) / &
-     & (Ctot0 + Caso4 + Cabc + Caoc)
+call log_write(LOG_INFO, 'conteq', logmsg)
+write(logmsg, *) 'Ntot integrated / Ntot in =', nt / ntot
+call log_write(LOG_INFO, 'conteq', logmsg)
 
 !     Dry volume fractions: vsi (sulfate), vbci (BC), voci (OC), vai (background)
 do i = 1, imax

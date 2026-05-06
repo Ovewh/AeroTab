@@ -16,6 +16,7 @@ subroutine hygro (rh, xbc, xdst, xoc, xs, xa, xss, &
 
 use commondefinitions
 use aerotab_config
+use aerotab_logging
 use shr_kind_mod, only: SHR_KIND_R8
 
 implicit none
@@ -31,8 +32,8 @@ real(SHR_KIND_R8)              :: get_hygroscopicity
 xbc = hygro_params%xbc
 xcam=get_hygroscopicity(AEROSOL_TYPE_BC)
 if(abs((xbc-xcam)/xcam).gt.0.005) then
-  write(*,*) 'xbc differs (more than 0.5%) from CAM5-Oslo value.' 
-  write(*,*) 'Edit xbc here or in CAM5-Oslo before continuing.'
+  write(*,*) 'xbc differs (more than 0.5%) from CAM5-Oslo value.'
+  call log_write(LOG_INFO, 'hygro', 'xbc differs (>0.5%) from CAM5-Oslo value - stopping')
   stop
 endif
 
@@ -40,8 +41,8 @@ endif
 xdst = hygro_params%xdst
 xcam=get_hygroscopicity(AEROSOL_TYPE_DUST)
 if(abs((xdst-xcam)/xcam).gt.0.005) then
-  write(*,*) 'xdst differs (more than 0.5%) from CAM5-Oslo value.' 
-  write(*,*) 'Edit xdst here or in CAM5-Oslo before continuing.'
+  write(*,*) 'xdst differs (more than 0.5%) from CAM5-Oslo value.'
+  call log_write(LOG_INFO, 'hygro', 'xdst differs (>0.5%) from CAM5-Oslo value - stopping')
   stop
 endif
 
@@ -50,8 +51,8 @@ endif
 xoc = hygro_params%xoc
 xcam=get_hygroscopicity(AEROSOL_TYPE_OM)
 if(abs((xoc-xcam)/xcam).gt.0.005) then
-  write(*,*) 'xoc differs (more than 0.5%) from CAM5-Oslo value.' 
-  write(*,*) 'Edit xoc here or in CAM5-Oslo before continuing.'
+  write(*,*) 'xoc differs (more than 0.5%) from CAM5-Oslo value.'
+  call log_write(LOG_INFO, 'hygro', 'xoc differs (>0.5%) from CAM5-Oslo value - stopping')
   stop
 endif
 
@@ -82,8 +83,8 @@ endif
 xa = hygro_params%xa
 xcam=get_hygroscopicity(AEROSOL_TYPE_SULFATE)
 if(abs((xa-xcam)/xcam).gt.0.005) then
-  write(*,*) 'xa differs (more than 0.5%) from CAM5-Oslo value.' 
-  write(*,*) 'Edit xa here or in CAM5-Oslo before continuing.'
+  write(*,*) 'xa differs (more than 0.5%) from CAM5-Oslo value.'
+  call log_write(LOG_INFO, 'hygro', 'xa differs (>0.5%) from CAM5-Oslo value - stopping')
   stop
 endif
 rhca = hygro_params%rhca   ! point of crystallisation (Tang & Munkelwitz, 1994)
@@ -112,8 +113,8 @@ else
   xss=1.20 ! This is the value previously used
   xcam=get_hygroscopicity(AEROSOL_TYPE_SALT)
   if(abs((xss-xcam)/xcam).gt.0.005) then
-   write(*,*) 'xss differs (more than 0.5%) from CAM5-Oslo value.' 
-   write(*,*) 'Edit xss here or in CAM5-Oslo before continuing.'
+   write(*,*) 'xss differs (more than 0.5%) from CAM5-Oslo value.'
+   call log_write(LOG_INFO, 'hygro', 'xss differs (>0.5%) from CAM5-Oslo value - stopping')
    stop
   endif
 endif

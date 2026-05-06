@@ -75,6 +75,7 @@ program AeroTab   ! Program for making Aerosol look-up tables for CAM5-Oslo
 
 use shr_kind_mod, only: SHR_KIND_IN, SHR_KIND_R8, SHR_CONST_PI, SHR_CONST_E, SHR_CONST_EPS
 use aerotab_config
+use aerotab_logging
 
 implicit none
 
@@ -112,6 +113,7 @@ REAL(SHR_KIND_R8) xbc, xdst, xoc, xs, xa, xss, rhda, rhca, rhdss, rhcss
 REAL(SHR_KIND_R8) diffsoa, thsoa, mfvsoa, Dmsoa(0:100), Dmpsoa(0:100)
 REAL(SHR_KIND_R8) pi, e, testnumb 
 LOGICAL light, lightconteq, lightrhsub, extradiag
+character(len=200) :: logmsg
 COMPLEX cref(5,31)
 
 !     Assumed radius for coagulating (fine mode) particles in um  
@@ -131,6 +133,9 @@ COMPLEX cref(5,31)
 
 !     Initialize configuration from namelist
 call aerotab_config_init('aerotab.nml')
+log_level = cfg_log_level
+call log_open()
+call aerotab_config_print(log_unit)
 
 !     Set parameters from configuration
 rcoag_so4n = cfg_rcoag_so4n
@@ -167,6 +172,11 @@ light = output_opts%light
 extradiag = output_opts%extradiag
 !     **************************************************************************
 
+write(*,'(A,A)') 'AeroTab: log -> ', TRIM(log_filename)
+write(*,'(A,I0,A,I0)') 'irelh: ', cfg_irelh1, ' to ', cfg_irelh2
+write(*,'(A,I0)') 'ib = ', ib
+write(*,'(A,11I3)') 'kcomps:', kcomp_list(1:nkcomp)
+
 !     Initialization and calculations of look-up tables starts here...       
 
 if(ib.eq.29) then
@@ -190,6 +200,7 @@ call constsize(d, imax, imaxi, r, rp, r0, rbcn, logs0, &
 
 do icomp = 1, nkcomp
   kcomp = kcomp_list(icomp)
+  write(*,'(A,I0,A,I0,A,I0,A)') '--- kcomp=', kcomp, ' (', icomp, '/', nkcomp, ') ---'
 
  if(kcomp.eq.0) then
     itot = 0     ! not subject to added mass by condensation etc.
@@ -326,6 +337,7 @@ call tableinfo (kcomp, xbc, xdst, xoc, xs, xa, xss, relh, &
 
          do irelh = irelh1, irelh2
 !              do irelh = 1,1
+         write(*,'(A,I0,A,I0)') '  irelh=', irelh, '/', irelh2
 
 !              relative humidity:
          rh=relh(irelh)
@@ -346,15 +358,17 @@ call tableinfo (kcomp, xbc, xdst, xoc, xs, xa, xss, relh, &
         do ifombg = ifombg1, ifombg2
 !              do ifombg = 1,1
          if(ifombg.gt.1.and.kcomp.ne.1) then
-           write(*,*) "Error: ifombg > 1 only for kcomp=1"  
-           stop   
+           write(*,*) "Error: ifombg > 1 only for kcomp=1"
+           call log_write(LOG_INFO, 'AeroTab', 'Error: ifombg > 1 only for kcomp=1')
+           stop
          endif
 
         do ifbcbg = ifbcbg1, ifbcbg2
 !              do ifbcbg = 1,1
          if(ifbcbg.gt.1.and.kcomp.ne.4) then
-           write(*,*) "Error: ifbcbg > 1 only for kcomp=4"  
-           stop   
+           write(*,*) "Error: ifbcbg > 1 only for kcomp=4"
+           call log_write(LOG_INFO, 'AeroTab', 'Error: ifbcbg > 1 only for kcomp=4')
+           stop
          endif
 
 
@@ -363,56 +377,55 @@ call tableinfo (kcomp, xbc, xdst, xoc, xs, xa, xss, relh, &
       do ictote = ictote1, ictote2
 !           do ictote = 1,1
        if(ictote.gt.1.and.(kcomp.eq.0.or.kcomp.gt.4)) then
-         write(*,*) "Error: ictote > 1 only for kcomp=1-4"  
-         stop   
+         write(*,*) "Error: ictote > 1 only for kcomp=1-4"
+         call log_write(LOG_INFO, 'AeroTab', 'Error: ictote > 1 only for kcomp=1-4')
+         stop
        endif
        if(ictot.gt.1.and.(kcomp.le.4)) then
-         write(*,*) "Error: ictot > 1 only for kcomp>4"  
-         stop   
+         write(*,*) "Error: ictot > 1 only for kcomp>4"
+         call log_write(LOG_INFO, 'AeroTab', 'Error: ictot > 1 only for kcomp>4')
+         stop
        endif
 
     do ifac = ifac1, ifac2
 !          do ifac = 1,1
      if(ictot.gt.1.and.(kcomp.le.4)) then
-       write(*,*) "Error: ifac > 1 only for kcomp>4"  
-       stop   
+       write(*,*) "Error: ifac > 1 only for kcomp>4"
+       call log_write(LOG_INFO, 'AeroTab', 'Error: ifac > 1 only for kcomp>4')
+       stop
      endif
 
 
   do ifbc = ifbc1, ifbc2
 !        do ifbc = 1,1
    if(ictot.gt.1.and.(kcomp.le.4)) then
-     write(*,*) "Error: ifbc > 1 only for kcomp>4"  
-     stop   
+     write(*,*) "Error: ifbc > 1 only for kcomp>4"
+     call log_write(LOG_INFO, 'AeroTab', 'Error: ifbc > 1 only for kcomp>4')
+     stop
    endif
 
 do ifaq = ifaq1, ifaq2
 !      do ifaq = 1,1
   if(ictot.gt.1.and.(kcomp.le.3)) then
-    write(*,*) "Error: ifaq > 1 only for kcomp>3"  
-    stop   
+    write(*,*) "Error: ifaq > 1 only for kcomp>3"
+    call log_write(LOG_INFO, 'AeroTab', 'Error: ifaq > 1 only for kcomp>3')
+    stop
   endif
 
-!     Run-log output to screen and log-file        
+!     Run-log output
 if(kcomp.eq.1) then
- write(*,*) 'kcomp,irelh,ifombg,ictote,ifac=', &
-     & kcomp,irelh,ifombg,ictote,ifac
- write(999,*) 'kcomp,irelh,ifombg,ictote,ifac=', &
+ write(logmsg,*) 'kcomp,irelh,ifombg,ictote,ifac=', &
      & kcomp,irelh,ifombg,ictote,ifac
 elseif(kcomp.ge.1.and.kcomp.le.3) then
- write(*,*) 'kcomp,irelh,ictote,ifac=',kcomp,irelh,ictote,ifac
- write(999,*) 'kcomp,irelh,ictote,ifac=',kcomp,irelh,ictote,ifac
+ write(logmsg,*) 'kcomp,irelh,ictote,ifac=',kcomp,irelh,ictote,ifac
 elseif(kcomp.eq.4) then
- write(*,*) 'kcomp,irelh,ifbcbg,ictote,ifac,ifaq=', &
+ write(logmsg,*) 'kcomp,irelh,ifbcbg,ictote,ifac,ifaq=', &
      & kcomp,irelh,ifbcbg,ictote,ifac,ifaq
- write(999,*) 'kcomp,irelh,ifbcbg,ictote,ifac,ifaq=', &
-     & kcomp,irelh,ifbcbg,ictote,ifac,ifaq
-else 
- write(*,*) 'kcomp,irelh,ictot,ifac,ifbc,ifaq=', &
-     & kcomp,irelh,ictot,ifac,ifbc,ifaq 
- write(999,*) 'kcomp,irelh,ictot,ifac,ifbc,ifaq=', &
-     & kcomp,irelh,ictot,ifac,ifbc,ifaq 
+else
+ write(logmsg,*) 'kcomp,irelh,ictot,ifac,ifbc,ifaq=', &
+     & kcomp,irelh,ictot,ifac,ifbc,ifaq
 endif
+call log_write(LOG_INFO, 'AeroTab', logmsg)
 
 !X     extra test loop for hygroscopic growth (with e.g., irelh=1,1 in the loop above)
 !      do 540 irh=1,99
@@ -476,30 +489,31 @@ if(kcomp.ge.1.and.kcomp.le.10) then
  elseif(kcomp.eq.4) then
   Ctot0=Ctotnull*(1.0+vbcbg*(rhobc/rhob-1.0)) ! -> Ctotnull*1.2 for ren BC (vbcbg=fbcbg=1).
  endif
-!      Output to the run-log file
-  write(999,*) 'background contribution:'
-  write(999,*) Ctot0
+!      Output to the run-log
+  call log_write(LOG_INFO, 'AeroTab', 'background contribution:')
+  if (log_level >= LOG_INFO) write(log_unit, *) Ctot0
 !       contribution to Ctot from internally mixed (non-background) H2SO4 and (NH4)2SO4
 !       (note: only H2SO4 for kcomp=1 since ifaq=1 there)
-  dCtot=Caso4 
+  dCtot=Caso4
   Ctot=Ctot0+dCtot
-  write(999,*) 'sulfate contribution and acc. total (a, tot):'
-  write(999,*) dCtot, Ctot
+  call log_write(LOG_INFO, 'AeroTab', 'sulfate contribution and acc. total (a, tot):')
+  if (log_level >= LOG_INFO) write(log_unit, *) dCtot, Ctot
 !       contribution to Ctot from internally mixed (non-background) BC
   dCtot=Cabc
   Ctot=Ctot+dCtot
-  write(999,*) 'BC contribution and accumulated total (a, tot):'
-  write(999,*) dCtot, Ctot
+  call log_write(LOG_INFO, 'AeroTab', 'BC contribution and accumulated total (a, tot):')
+  if (log_level >= LOG_INFO) write(log_unit, *) dCtot, Ctot
 !       contribution to Ctot from internally mixed (non-background) OC
   dCtot=Caoc
   Ctot=Ctot+dCtot
-  write(999,*) 'OC contribution and accumulated total (a, tot):'
-  write(999,*) dCtot, Ctot
+  call log_write(LOG_INFO, 'AeroTab', 'OC contribution and accumulated total (a, tot):')
+  if (log_level >= LOG_INFO) write(log_unit, *) dCtot, Ctot
 else
   Ctot=Ctot0
 endif
 Cdry=Ctot
-write(*,*) 'dry Ctot =', Cdry
+write(logmsg, *) 'dry Ctot =', Cdry
+call log_write(LOG_INFO, 'AeroTab', logmsg)
 !
 
 if(kcomp.ge.1.and.kcomp.le.4) then
@@ -565,6 +579,7 @@ else
   do i=1,imax
     if(dndlrkny(i).lt.0.0) then
       write(*,*) 'dndlrkny(i) < 0 !'
+      call log_write(LOG_INFO, 'AeroTab', 'dndlrkny(i) < 0 !')
       stop
     endif
     numb=numb+dndlrkny(i)*d
@@ -587,8 +602,8 @@ else
      &     cat, fac, fabc, faq, kcomp)
   endif
  endif
- write(*,*) 'Wet ntot integrated =', numb
- write(999,*) 'Wet ntot integrated =', numb
+ write(logmsg, *) 'Wet ntot integrated =', numb
+ call log_write(LOG_INFO, 'AeroTab', logmsg)
 endif
 
 !     Sizemie determines the spectral aerosol gross (size integrated) 
@@ -638,7 +653,8 @@ endif ! ib & relh
 
 !     A rough check:       
 if(cintbg.ge.1.e100.or.cintoc.ge.1.e100.or.cintsa.ge.1.e100) then
-  write(*,*) 'cintbg or cintoc or cintsa too large for format,' 
+  write(*,*) 'cintbg or cintoc or cintsa too large for format,'
+  call log_write(LOG_INFO, 'AeroTab', 'cintbg or cintoc or cintsa too large for format')
   stop
 endif
 
@@ -667,7 +683,7 @@ enddo
 do ifile=132,136
   close(ifile) 
 enddo
-close(999) 
+call log_close()
 do ifile=9000,9003
   close(ifile) 
 enddo

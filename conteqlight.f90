@@ -15,6 +15,7 @@ subroutine conteqlight (r, rbcn, d, imax, rhos, rhobc, rhooc, &
 !     distributions remain log-normal (new R, but unchanged SIGMA)
 
 use shr_kind_mod, only: SHR_KIND_R8, SHR_KIND_IN, SHR_CONST_PI
+use aerotab_logging
 
 implicit none
 
@@ -34,6 +35,7 @@ real(SHR_KIND_R8),    intent(out)   :: aaero, aaeros, vaero, vaeros
 logical,              intent(in)    :: extradiag
 
 integer(SHR_KIND_IN) :: i
+character(len=200)   :: logmsg
 real(SHR_KIND_R8)    :: cbg(0:100), csu12(0:100), csu3(0:100), csu(0:100)
 real(SHR_KIND_R8)    :: cbc(0:100), coc(0:100), rhorbc(0:100), vtotal(0:100)
 real(SHR_KIND_R8)    :: vcbg(100), vcbc(100), vcoc(100), vcsu12(100), vcsu3(100), vcsu(100)
@@ -45,8 +47,10 @@ Caso4  = Cas1 + Cas2 + Cas3
 frcoag = Cas2 / Caso4
 fr     = Cas3 / Caso4
 
-write(*,*) 'Cas1,2,3=', Cas1, Cas2, Cas3
-write(*,*) 'fr, frcoag=', fr, frcoag
+write(logmsg, *) 'Cas1,2,3=', Cas1, Cas2, Cas3
+call log_write(LOG_DEBUG, 'conteqlight', logmsg)
+write(logmsg, *) 'fr, frcoag=', fr, frcoag
+call log_write(LOG_DEBUG, 'conteqlight', logmsg)
 
 dvs1 = (fcondk/Nnatk) * 1.0e-9_SHR_KIND_R8 * (1.0_SHR_KIND_R8-frcoag-fr) * Caso4/rhosv
 dvs2 = (fcoagk/Nnatk) * 1.0e-9_SHR_KIND_R8 * frcoag * Caso4/rhosv
@@ -66,7 +70,8 @@ v0   = 1.0e-12_SHR_KIND_R8 * (4.0_SHR_KIND_R8*SHR_CONST_PI/3.0_SHR_KIND_R8) &
      & * rk**3 * exp(4.5_SHR_KIND_R8*lnsk**2)
 fv   = (v0 + dv) / v0
 rkny = rk * fv**(1.0_SHR_KIND_R8/3.0_SHR_KIND_R8)
-write(*,*) "rk, rkny = ", rk, rkny
+write(logmsg, *) 'rk, rkny =', rk, rkny
+call log_write(LOG_INFO, 'conteqlight', logmsg)
 
 dndlrkny(0:imax) = (Nnatk/logsk) &
      &             * exp(-0.5_SHR_KIND_R8*(log10(r(0:imax)/rkny)/logsk)**2) &
@@ -75,13 +80,15 @@ ntot = sum(dndlrkny(0:imax)) * d
 
 rhotot = (v0*rhob + (dvs1+dvs2)*rhosv + dvs3*rhos &
      &   + dvbc*rhobc + (dvoc+dvsoa)*rhooc) / (v0+dv)
-write(*,*) 'rhotot =', rhotot
+write(logmsg, *) 'rhotot =', rhotot
+call log_write(LOG_DEBUG, 'conteqlight', logmsg)
 
 Ctot = 0.0_SHR_KIND_R8
 if (kcomp /= 0) then
   Ctot = 1.0e-3_SHR_KIND_R8 * (4.0_SHR_KIND_R8*SHR_CONST_PI/3.0_SHR_KIND_R8) &
        & * d * rhotot * sum(r(0:imax)**3 * dndlrkny(0:imax))
-  write(*,*) 'Total dry mass conc.  = ', Ctot
+  write(logmsg, *) 'Total dry mass conc. =', Ctot
+  call log_write(LOG_INFO, 'conteqlight', logmsg)
 end if
 
 if (kcomp == 1) then
@@ -116,7 +123,8 @@ do i = 1, imax
     vaeros = vaeros + p2 * r(i)**3 * dndlrkny(i) * d
   end if
 end do
-write(*,*) 'Nt / Ntot = :', nt / ntot
+write(logmsg, *) 'Nt / Ntot = :', nt / ntot
+call log_write(LOG_INFO, 'conteqlight', logmsg)
 
 cintbg    = 0.0_SHR_KIND_R8
 cintbc    = 0.0_SHR_KIND_R8
@@ -182,16 +190,14 @@ if (kcomp == 0) then
   end do
 end if
 
-write(*,*) 'Cbc, Coc, Csu12, Csu3 og Cbg ='
-write(*,*) cintbc, cintoc, cintsc, cintsa, cintbg
-write(*,*) 'Ctot integrated / Ctot in =', &
+call log_write(LOG_INFO, 'conteqlight', 'Cbc, Coc, Csu12, Csu3, Cbg =')
+if (log_level >= LOG_INFO) write(log_unit, *) cintbc, cintoc, cintsc, cintsa, cintbg
+write(logmsg, *) 'Ctot integrated / Ctot in =', &
      & (cintbc + cintoc + cintsc + cintsa + cintbg) / &
      & (Ctot0 + Caso4 + Cabc + Caoc)
-
-write(999,*) 'Ntot integrated / Ntot in =', nt / ntot
-write(999,*) 'Ctot integrated / Ctot in =', &
-     & (cintbc + cintoc + cintsc + cintsa + cintbg) / &
-     & (Ctot0 + Caso4 + Cabc + Caoc)
+call log_write(LOG_INFO, 'conteqlight', logmsg)
+write(logmsg, *) 'Ntot integrated / Ntot in =', nt / ntot
+call log_write(LOG_INFO, 'conteqlight', logmsg)
 
 do i = 1, imax
   vtot      = cbc(i)/rhobc + coc(i)/rhooc + csu12(i)/rhosv + csu3(i)/rhos + cbg(i)/rhobg

@@ -27,6 +27,7 @@ subroutine modepar(kcomp, ksol, imini, Nnat, rk, logsk, &
 
 use commondefinitions
 use shr_kind_mod, only: SHR_KIND_R8, SHR_KIND_IN
+use aerotab_logging
 
 implicit none
 
@@ -176,8 +177,9 @@ elseif(kcomp.eq.0) then
   logsk=log10(originalSigma(0))
   rhob=aerosol_type_density(2)    ! dummy, rhobcax used instead
   imini=1   
-else         
+else
   write(*,*) 'modes 0 through 10 only'
+  call log_write(LOG_INFO, 'modepar', 'modes 0 through 10 only - stopping')
   stop
 endif
 

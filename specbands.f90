@@ -10,6 +10,7 @@ subroutine specbands(ib, xlami, xlam, xlamb, xlame, fband, fb, &
 
 use aerotab_config
 use shr_kind_mod, only: SHR_KIND_R8, SHR_KIND_IN, SHR_KIND_CL
+use aerotab_logging
 implicit none
 
 character(len=SHR_KIND_CL)        :: fname
@@ -140,8 +141,8 @@ elseif(ib.eq.16) then  !   CAM5-Oslo LW bands (without Chandrasekhar averaging)
 !          xlami(17)= 1000.0 ! as defined in CAM5 
     xlami(17)= 45.0    ! redefined based on the "Planck function" discussion below
     do iband = 1,ib
-      xlam(iband)=0.5*(xlami(iband)+xlami(iband+1)) 
-      write(*,*) iband, xlam(iband)
+      xlam(iband)=0.5*(xlami(iband)+xlami(iband+1))
+      if (log_level >= LOG_DEBUG) write(log_unit,'("[DEBUG] (specbands) iband, xlam =",I3,g0)') iband, xlam(iband)
 !            write(*,*) iband, xlami(iband), xlami(iband+1)
     enddo 
 !test       Planck function (W m-2 m-1) for black body emissivity (temp=300 gives Fig. 1.8 of Seinfeld & Pandis, OK).
@@ -242,6 +243,7 @@ elseif(ib.eq.12) then         ! CAM(3)-Oslo SW bands
     enddo 
 else
     write(*,*) 'Not programmed for this number of bands'
+    call log_write(LOG_INFO, 'specbands', 'Not programmed for this number of bands')
     stop
 endif
 
@@ -492,6 +494,7 @@ end subroutine specbands
 subroutine fsum(ibm, ibmb, ibme, xlamb, xlame)
 
 use shr_kind_mod, only: SHR_KIND_R8, SHR_KIND_IN
+use aerotab_logging
 implicit none
 
 integer(SHR_KIND_IN)          :: ibm, ibmb, ibme, i
@@ -508,7 +511,7 @@ do while(i.lt.5000)
     fsol(ibm)=fsol(ibm)+flux
   endif
 enddo
-write(*,*) 'fsol(ibm)/fsolar =', fsol(ibm)/fsolar      
+if (log_level >= LOG_DEBUG) write(log_unit,'("[DEBUG] (fsum) fsol/fsolar =",g0)') fsol(ibm)/fsolar
 
 end subroutine fsum
 

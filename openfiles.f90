@@ -15,9 +15,6 @@ integer(SHR_KIND_IN), intent(in)  :: kcomp, iopt, ib
 logical, intent(in)               :: extradiag
 character(len=SHR_KIND_CL)        :: fname
 
- fname = TRIM(runlog_file)
- open(999, file=fname, status='unknown')
-
  if(iopt.eq.1) then
 
  if(ib.eq.31) then  ! SW aerocom optics only

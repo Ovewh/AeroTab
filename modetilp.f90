@@ -13,6 +13,7 @@ subroutine modetilp(imax, d, r, dndlrkny, dndlrk, &
 !     on the mass fraction fombc for kcomp=1, nor fbcbg for kcomp=4.
 
 use shr_kind_mod, only: SHR_KIND_R8, SHR_KIND_IN, SHR_CONST_PI
+use aerotab_logging
 
 implicit none
 
@@ -21,6 +22,7 @@ real(SHR_KIND_R8),    intent(in) :: d
 real(SHR_KIND_R8),    intent(in) :: r(0:100), dndlrkny(0:100), dndlrk(0:100)
 real(SHR_KIND_R8),    intent(in) :: cat, fac, fabc, faq
 
+character(len=200)   :: logmsg
 integer(SHR_KIND_IN) :: i, ir, ilog, j, jmin, jmax, jstep
 integer(SHR_KIND_IN) :: irmin, irmax, ilogmin, ilogmax, ilog1, ilog2
 integer(SHR_KIND_IN) :: j1nm, j19um, j20um, istep, isteps, jsteps
@@ -110,12 +112,13 @@ end do
 
 if (rks <= 1.0e-2_SHR_KIND_R8 .or. rks >= 19.0_SHR_KIND_R8) then
   write(*,*) 'Error: rks.le.1e-2.or.rks.ge.19e-0'
+  call log_write(LOG_INFO, 'modetilp', 'Error: rks.le.1e-2.or.rks.ge.19e-0')
   stop
 end if
 if (logsks <= ilog1*invsres .or. logsks >= ilog2*invsres) then
   write(*,*) 'Error: logsks outside interval -> modify the code!'
-  write(*,*) '(e.g. by increasing the [logmin,logmax]) range)'
-  write(*,*) 'logmin,logsks,logmax =', ilog1*invsres, logsks, ilog2*invsres
+  write(logmsg, *) 'logmin,logsks,logmax =', ilog1*invsres, logsks, ilog2*invsres
+  call log_write(LOG_INFO, 'modetilp', logmsg)
   stop
 end if
 
@@ -155,14 +158,14 @@ end do
 
 if (rks <= irmin*invdres .or. rks >= irmax*invdres) then
   write(*,*) 'Error: rks outside interval -> modify the code!'
-  write(*,*) '(e.g. by increasing the [rmin,rmax] range)'
-  write(*,*) 'rmin, rks, rmax =', irmin*invdres, rks, irmax*invdres
+  write(logmsg, *) 'rmin, rks, rmax =', irmin*invdres, rks, irmax*invdres
+  call log_write(LOG_INFO, 'modetilp', logmsg)
   stop
 end if
 if (logsks <= ilogmin*invsres .or. logsks >= ilogmax*invsres) then
   write(*,*) 'Error: logsks outside interval -> modify the code!'
-  write(*,*) '(e.g. by increasing the [logmin,logmax]) range)'
-  write(*,*) 'logmin,logsks,logmax =', ilogmin*invsres, logsks, ilogmax*invsres
+  write(logmsg, *) 'logmin,logsks,logmax =', ilogmin*invsres, logsks, ilogmax*invsres
+  call log_write(LOG_INFO, 'modetilp', logmsg)
   stop
 end if
 
@@ -230,9 +233,11 @@ else if (kcomp == 4) then
   write(9003,200) kcomp, cat, fac, faq, rks, logsks
 else if (kcomp >= 5 .and. kcomp <= 10) then
   write(9003,300) kcomp, cat, fac, fabc, faq, rks, logsks
-  write(*,300) kcomp, cat, fac, fabc, faq, rks, logsks
+  write(logmsg,300) kcomp, cat, fac, fabc, faq, rks, logsks
+  call log_write(LOG_INFO, 'modetilp', logmsg)
 else
   write(*,*) 'Only calculations for modes 1-10 are necessary'
+  call log_write(LOG_INFO, 'modetilp', 'Only calculations for modes 1-10 are necessary')
   stop
 end if
 

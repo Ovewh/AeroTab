@@ -24,7 +24,8 @@ MODULE aerotab_config
              cfg_ictote1, cfg_ictote2, &
              cfg_ifac1,   cfg_ifac2,   &
              cfg_ifbc1,   cfg_ifbc2,   &
-             cfg_ifaq1,   cfg_ifaq2
+             cfg_ifaq1,   cfg_ifaq2,   &
+             cfg_log_level
 
    !----------------------------------------------------------------------------
    ! Derived types for complex configurations
@@ -113,6 +114,9 @@ MODULE aerotab_config
    INTEGER(SHR_KIND_IN), DIMENSION(11) :: kcomp_list = [0,1,2,3,4,5,6,7,8,9,10]
    INTEGER(SHR_KIND_IN) :: nkcomp = 11
 
+   ! Logging level (0=INFO, 1=DEBUG, 2=VERBOSE)
+   INTEGER(SHR_KIND_IN) :: cfg_log_level = 1
+
    ! Loop bounds for the look-up table index loops
    INTEGER(SHR_KIND_IN) :: cfg_irelh1  = 1,  cfg_irelh2  = 10
    INTEGER(SHR_KIND_IN) :: cfg_ifombg1 = 1,  cfg_ifombg2 = 6
@@ -135,6 +139,8 @@ MODULE aerotab_config
    NAMELIST /hygroscopicity_params/ hygro_params
    NAMELIST /file_paths/ input_dir, output_dir, runlog_file
    NAMELIST /kcomp_selection/ kcomp_list, nkcomp
+   NAMELIST /logging/ cfg_log_level
+
    NAMELIST /loop_bounds/ &
       cfg_irelh1,  cfg_irelh2,  &
       cfg_ifombg1, cfg_ifombg2, &
@@ -183,6 +189,7 @@ CONTAINS
       READ(UNIT=nml_unit, NML=file_paths, IOSTAT=ios)
       READ(UNIT=nml_unit, NML=kcomp_selection, IOSTAT=ios)
       READ(UNIT=nml_unit, NML=loop_bounds, IOSTAT=ios)
+      READ(UNIT=nml_unit, NML=logging,    IOSTAT=ios)
 
       CLOSE(UNIT=nml_unit)
 
@@ -262,6 +269,8 @@ CONTAINS
       WRITE(out_unit, *) '  ifac:   ', cfg_ifac1,   ' -', cfg_ifac2
       WRITE(out_unit, *) '  ifbc:   ', cfg_ifbc1,   ' -', cfg_ifbc2
       WRITE(out_unit, *) '  ifaq:   ', cfg_ifaq1,   ' -', cfg_ifaq2
+
+      WRITE(out_unit, *) 'Log level: ', cfg_log_level
 
    END SUBROUTINE aerotab_config_print
 

@@ -12,6 +12,7 @@ subroutine mixsub(frr0, itot, faq, Mw, rhow, &
 !     from nucleation) is taken into account.
 
 use shr_kind_mod, only: SHR_KIND_R8, SHR_KIND_IN
+use aerotab_logging
 
 implicit none
 
@@ -41,6 +42,7 @@ select case (kcomp)
     xbg = xss
   case default
     write(*,*) 'kcomp = 1-10 only'
+    call log_write(LOG_INFO, 'mixsub', 'kcomp = 1-10 only - stopping')
     stop
 end select
 
