@@ -40,6 +40,19 @@ hygro_params%xdst = 0.0693
 hygro_params%xoc = 0.14
 /
 
+! Number median radius (μm) and geometric standard deviation for modes 0-14.
+! Defaults match oslo_aero originalNumberMedianRadius / originalSigma.
+&mode_size_params
+  cfg_number_median_radius = 0.0626,
+                             0.0118, 0.024,  0.04,   0.04,   0.075,
+                             0.22,   0.63,   0.0475, 0.30,   0.75,
+                             0.0118, 0.024,  0.04,   0.04
+  cfg_sigma =                1.60,
+                             1.80,   1.80,   1.80,   1.80,   1.59,
+                             1.59,   2.00,   2.10,   1.72,   1.60,
+                             1.80,   1.80,   1.80,   1.80
+/
+
 &file_paths
 input_dir = 'input/'
 output_dir = './'
@@ -48,7 +61,7 @@ runlog_file = 'runlog.dat'
 
 &kcomp_selection
 kcomp_list = 4
-nkcomp = 11
+nkcomp = 1
 /
 
 ! Loop bounds for look-up table index loops.

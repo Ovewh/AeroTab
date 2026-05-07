@@ -5,6 +5,7 @@ MODULE aerotab_config
    !----------------------------------------------------------------------------
 
    USE shr_kind_mod
+   USE commondefinitions, ONLY: nmodes, originalNumberMedianRadius, originalSigma
 
    IMPLICIT NONE
 
@@ -25,7 +26,8 @@ MODULE aerotab_config
              cfg_ifac1,   cfg_ifac2,   &
              cfg_ifbc1,   cfg_ifbc2,   &
              cfg_ifaq1,   cfg_ifaq2,   &
-             cfg_log_level
+             cfg_log_level,             &
+             cfg_number_median_radius, cfg_sigma
 
    !----------------------------------------------------------------------------
    ! Derived types for complex configurations
@@ -117,6 +119,27 @@ MODULE aerotab_config
    ! Logging level (0=INFO, 1=DEBUG, 2=VERBOSE)
    INTEGER(SHR_KIND_IN) :: cfg_log_level = 1
 
+   ! Mode size parameters — number median radius (μm) and geometric standard deviation.
+   ! Defaults reproduce the values in commondefinitions / oslo_aero_share.
+   ! aerotab_config_init writes these into commondefinitions%originalNumberMedianRadius/Sigma.
+   REAL(SHR_KIND_R8) :: cfg_number_median_radius(0:nmodes) = &
+      (/ 0.0626_SHR_KIND_R8,                                              & ! 0   background
+         0.0118_SHR_KIND_R8, 0.024_SHR_KIND_R8, 0.04_SHR_KIND_R8,        & ! 1-3
+         0.04_SHR_KIND_R8,   0.075_SHR_KIND_R8,                           & ! 4-5
+         0.22_SHR_KIND_R8,   0.63_SHR_KIND_R8,  0.0475_SHR_KIND_R8,      & ! 6-8
+         0.30_SHR_KIND_R8,   0.75_SHR_KIND_R8,                            & ! 9-10  Salter SS
+         0.0118_SHR_KIND_R8, 0.024_SHR_KIND_R8, 0.04_SHR_KIND_R8,        & ! 11-13
+         0.04_SHR_KIND_R8 /)                                                 ! 14
+
+   REAL(SHR_KIND_R8) :: cfg_sigma(0:nmodes) = &
+      (/ 1.60_SHR_KIND_R8,                                                & ! 0
+         1.80_SHR_KIND_R8, 1.80_SHR_KIND_R8, 1.80_SHR_KIND_R8,           & ! 1-3
+         1.80_SHR_KIND_R8, 1.59_SHR_KIND_R8,                              & ! 4-5
+         1.59_SHR_KIND_R8, 2.00_SHR_KIND_R8, 2.10_SHR_KIND_R8,           & ! 6-8
+         1.72_SHR_KIND_R8, 1.60_SHR_KIND_R8,                              & ! 9-10  Salter SS
+         1.80_SHR_KIND_R8, 1.80_SHR_KIND_R8, 1.80_SHR_KIND_R8,           & ! 11-13
+         1.80_SHR_KIND_R8 /)                                                 ! 14
+
    ! Loop bounds for the look-up table index loops
    INTEGER(SHR_KIND_IN) :: cfg_irelh1  = 1,  cfg_irelh2  = 10
    INTEGER(SHR_KIND_IN) :: cfg_ifombg1 = 1,  cfg_ifombg2 = 6
@@ -151,6 +174,8 @@ MODULE aerotab_config
       cfg_ifbc1,   cfg_ifbc2,   &
       cfg_ifaq1,   cfg_ifaq2
 
+   NAMELIST /mode_size_params/ cfg_number_median_radius, cfg_sigma
+
 CONTAINS
 
    !----------------------------------------------------------------------------
@@ -168,34 +193,36 @@ CONTAINS
       IF (PRESENT(unit)) nml_unit = unit
 
       INQUIRE(FILE=TRIM(namelist_file), EXIST=file_exists)
-      IF (.NOT. file_exists) THEN
+      IF (file_exists) THEN
+         OPEN(UNIT=nml_unit, FILE=TRIM(namelist_file), STATUS='OLD', IOSTAT=ios)
+         IF (ios /= 0) THEN
+            WRITE(*,*) 'Error opening namelist file: ', TRIM(namelist_file)
+            STOP
+         END IF
+
+         ! Groups must appear in this order in the file (sequential read, no rewind)
+         READ(UNIT=nml_unit, NML=coagulation_params,    IOSTAT=ios)
+         READ(UNIT=nml_unit, NML=smolarkiewicz_params,  IOSTAT=ios)
+         READ(UNIT=nml_unit, NML=mode_partitioning,     IOSTAT=ios)
+         READ(UNIT=nml_unit, NML=output_options,        IOSTAT=ios)
+         READ(UNIT=nml_unit, NML=bin_parameters,        IOSTAT=ios)
+         READ(UNIT=nml_unit, NML=hygroscopicity_params, IOSTAT=ios)
+         READ(UNIT=nml_unit, NML=mode_size_params,      IOSTAT=ios)
+         READ(UNIT=nml_unit, NML=file_paths,            IOSTAT=ios)
+         READ(UNIT=nml_unit, NML=kcomp_selection,       IOSTAT=ios)
+         READ(UNIT=nml_unit, NML=loop_bounds,           IOSTAT=ios)
+         READ(UNIT=nml_unit, NML=logging,               IOSTAT=ios)
+
+         CLOSE(UNIT=nml_unit)
+      ELSE
          WRITE(*,*) 'Warning: Namelist file ', TRIM(namelist_file), ' not found. Using defaults.'
-         RETURN
       END IF
 
-      OPEN(UNIT=nml_unit, FILE=TRIM(namelist_file), STATUS='OLD', IOSTAT=ios)
-      IF (ios /= 0) THEN
-         WRITE(*,*) 'Error opening namelist file: ', TRIM(namelist_file)
-         STOP
-      END IF
-
-      ! Read namelists
-      READ(UNIT=nml_unit, NML=coagulation_params, IOSTAT=ios)
-      READ(UNIT=nml_unit, NML=smolarkiewicz_params, IOSTAT=ios)
-      READ(UNIT=nml_unit, NML=mode_partitioning, IOSTAT=ios)
-      READ(UNIT=nml_unit, NML=output_options, IOSTAT=ios)
-      READ(UNIT=nml_unit, NML=bin_parameters, IOSTAT=ios)
-      READ(UNIT=nml_unit, NML=hygroscopicity_params, IOSTAT=ios)
-      READ(UNIT=nml_unit, NML=file_paths, IOSTAT=ios)
-      READ(UNIT=nml_unit, NML=kcomp_selection, IOSTAT=ios)
-      READ(UNIT=nml_unit, NML=loop_bounds, IOSTAT=ios)
-      READ(UNIT=nml_unit, NML=logging,    IOSTAT=ios)
-
-      CLOSE(UNIT=nml_unit)
-
-      ! Set derived values
+      ! Always compute derived values from current cfg state
       output_opts%itilp = 1 - output_opts%iopt
       bin_params%imax = 1 + NINT((LOG10(bin_params%rmax) - LOG10(bin_params%rmin)) / bin_params%d)
+      originalNumberMedianRadius = 1.0e-6_SHR_KIND_R8 * cfg_number_median_radius
+      originalSigma = cfg_sigma
 
    END SUBROUTINE aerotab_config_init
 
@@ -271,6 +298,12 @@ CONTAINS
       WRITE(out_unit, *) '  ifaq:   ', cfg_ifaq1,   ' -', cfg_ifaq2
 
       WRITE(out_unit, *) 'Log level: ', cfg_log_level
+
+      WRITE(out_unit, *) 'Mode size parameters (r in μm, σ dimensionless):'
+      WRITE(out_unit, '(A4,2A14)') 'kcomp', 'r_n (μm)', 'sigma'
+      DO i = 0, nmodes
+         WRITE(out_unit, '(I4,2F14.6)') i, cfg_number_median_radius(i), cfg_sigma(i)
+      END DO
 
    END SUBROUTINE aerotab_config_print
 

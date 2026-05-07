@@ -57,18 +57,20 @@ module commondefinitions
 !  Define lognormal size parameters for each size mode (dry, at point of emission/production): 
    integer, public, parameter :: nmodes  = 14
    integer, public, parameter :: nbmodes = 10 
-   !Number median radius of background emissions THESE DO NOT ASSUME IMPLICIT GROWTH!! 
-   real(r8), parameter, public, dimension(0:nmodes) :: originalNumberMedianRadius =   &
-                      1.e-6_r8* (/ 0.0626_r8,                                            &   !0
-                                   0.0118_r8, 0.024_r8, 0.04_r8,  0.04_r8, 0.075_r8, &   !1-5
-                                   0.22_r8,   0.63_r8,   0.0475_r8, 0.30_r8, 0.75_r8, &   !6-10    ! Salter SS
-                                   0.0118_r8, 0.024_r8, 0.04_r8,  0.04_r8    /)          !11-14
+   !Number median radius of background emissions THESE DO NOT ASSUME IMPLICIT GROWTH!!
+   !Default values match oslo_aero originalNumberMedianRadius; overridden by aerotab_config_init.
+   real(r8), public, dimension(0:nmodes) :: originalNumberMedianRadius =      &
+                      1.e-6_r8* (/ 0.0626_r8,                                 &   !0
+                                   0.0118_r8, 0.024_r8, 0.04_r8, 0.04_r8, 0.075_r8, &   !1-5
+                                   0.22_r8,   0.63_r8,  0.0475_r8, 0.30_r8, 0.75_r8, &  !6-10  Salter SS
+                                   0.0118_r8, 0.024_r8, 0.04_r8, 0.04_r8 /)              !11-14
 
    !Standard deviation sigma of background size distributions
-   real(r8), parameter, public, dimension(0:nmodes) :: originalSigma =        &
-                                 (/1.6_r8,                                    &   !0
-                                   1.8_r8, 1.8_r8, 1.8_r8, 1.8_r8, 1.59_r8,   &   !1-5
-                                   1.59_r8, 2.0_r8, 2.1_r8, 1.72_r8, 1.60_r8, &   !6-10   ! Salter SS
-                                   1.8_r8, 1.8_r8, 1.8_r8, 1.8_r8  /)             !11-14
+   !Default values match oslo_aero originalSigma; overridden by aerotab_config_init.
+   real(r8), public, dimension(0:nmodes) :: originalSigma =                   &
+                                 (/ 1.60_r8,                                  &   !0
+                                    1.80_r8, 1.80_r8, 1.80_r8, 1.80_r8, 1.59_r8, &  !1-5
+                                    1.59_r8, 2.00_r8, 2.10_r8, 1.72_r8, 1.60_r8, &  !6-10  Salter SS
+                                    1.80_r8, 1.80_r8, 1.80_r8, 1.80_r8 /)            !11-14
 
 end module

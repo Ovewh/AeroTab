@@ -1,6 +1,7 @@
 PROGRAM aerotab_config_test
    USE shr_kind_mod
    USE aerotab_config
+   USE commondefinitions, ONLY: originalNumberMedianRadius, originalSigma
    IMPLICIT NONE
 
    INTEGER :: npass = 0, nfail = 0
@@ -10,6 +11,7 @@ PROGRAM aerotab_config_test
    CALL test_load_namelist(npass, nfail)
    CALL test_missing_file(npass, nfail)
    CALL test_derived_values(npass, nfail)
+   CALL test_mode_size_params(npass, nfail)
 
    WRITE(*,*)
    IF (nfail == 0) THEN
@@ -105,6 +107,13 @@ CONTAINS
       CALL assert_int ('cfg_ifbc2',           cfg_ifbc2,            6,                  np, nf)
       CALL assert_int ('cfg_ifaq2',           cfg_ifaq2,            6,                  np, nf)
       CALL assert_int ('cfg_log_level',       cfg_log_level,        1,                  np, nf)
+      ! Spot-check mode size defaults (μm for r, dimensionless for σ)
+      CALL assert_real('cfg_number_median_radius(0)',  cfg_number_median_radius(0),  0.0626_SHR_KIND_R8,  np, nf)
+      CALL assert_real('cfg_number_median_radius(7)',  cfg_number_median_radius(7),  0.63_SHR_KIND_R8,    np, nf)
+      CALL assert_real('cfg_number_median_radius(10)', cfg_number_median_radius(10), 0.75_SHR_KIND_R8,    np, nf)
+      CALL assert_real('cfg_sigma(0)',                 cfg_sigma(0),                 1.60_SHR_KIND_R8,    np, nf)
+      CALL assert_real('cfg_sigma(7)',                 cfg_sigma(7),                 2.00_SHR_KIND_R8,    np, nf)
+      CALL assert_real('cfg_sigma(8)',                 cfg_sigma(8),                 2.10_SHR_KIND_R8,    np, nf)
    END SUBROUTINE test_defaults
 
    ! ---------------------------------------------------------------
@@ -160,6 +169,14 @@ CONTAINS
       WRITE(u,'(A)') ' hygro_params%xbc  = 1.0e-6'
       WRITE(u,'(A)') ' hygro_params%xdst = 0.10'
       WRITE(u,'(A)') ' hygro_params%xoc  = 0.20'
+      WRITE(u,'(A)') '/'
+      WRITE(u,'(A)') '&mode_size_params'
+      WRITE(u,'(A)') ' cfg_number_median_radius = 0.10, 0.02, 0.03, 0.05, 0.05, 0.08,'
+      WRITE(u,'(A)') '                            0.25, 0.70, 0.05, 0.35, 0.80,'
+      WRITE(u,'(A)') '                            0.02, 0.03, 0.05, 0.05'
+      WRITE(u,'(A)') ' cfg_sigma = 1.70, 1.90, 1.90, 1.90, 1.90, 1.65,'
+      WRITE(u,'(A)') '             1.65, 2.10, 2.20, 1.80, 1.70,'
+      WRITE(u,'(A)') '             1.90, 1.90, 1.90, 1.90'
       WRITE(u,'(A)') '/'
       WRITE(u,'(A)') '&file_paths'
       WRITE(u,'(A)') " input_dir   = 'data/'"
@@ -217,6 +234,14 @@ CONTAINS
       CALL assert_int ('cfg_ifombg2',         cfg_ifombg2,          3,                  np, nf)
       CALL assert_int ('cfg_ictote2',         cfg_ictote2,          8,                  np, nf)
       CALL assert_int ('cfg_log_level',       cfg_log_level,        2,                  np, nf)
+      CALL assert_real('cfg_number_median_radius(0)',  cfg_number_median_radius(0),  0.10_SHR_KIND_R8,    np, nf)
+      CALL assert_real('cfg_number_median_radius(7)',  cfg_number_median_radius(7),  0.70_SHR_KIND_R8,    np, nf)
+      CALL assert_real('cfg_sigma(0)',                 cfg_sigma(0),                 1.70_SHR_KIND_R8,    np, nf)
+      CALL assert_real('cfg_sigma(7)',                 cfg_sigma(7),                 2.10_SHR_KIND_R8,    np, nf)
+      ! verify commondefinitions arrays were updated (stored in metres)
+      CALL assert_real('originalNumberMedianRadius(0)', originalNumberMedianRadius(0), 0.10e-6_SHR_KIND_R8, np, nf)
+      CALL assert_real('originalNumberMedianRadius(7)', originalNumberMedianRadius(7), 0.70e-6_SHR_KIND_R8, np, nf)
+      CALL assert_real('originalSigma(0)',              originalSigma(0),              1.70_SHR_KIND_R8,    np, nf)
 
       OPEN(NEWUNIT=u, FILE=TRIM(tmpfile), STATUS='OLD')
       CLOSE(u, STATUS='DELETE')
@@ -286,5 +311,71 @@ CONTAINS
       OPEN(NEWUNIT=u, FILE=TRIM(tmpfile), STATUS='OLD')
       CLOSE(u, STATUS='DELETE')
    END SUBROUTINE test_derived_values
+
+   ! ---------------------------------------------------------------
+   ! Test 5: &mode_size_params — round-trip and commondefinitions write-through
+   ! ---------------------------------------------------------------
+   SUBROUTINE test_mode_size_params(np, nf)
+      INTEGER, INTENT(INOUT) :: np, nf
+      CHARACTER(LEN=32) :: tmpfile = 'test_modesz.nml'
+      INTEGER :: u, ios
+      INTEGER :: k
+
+      WRITE(*,*) ''
+      WRITE(*,*) 'Test: mode_size_params namelist and commondefinitions write-through'
+
+      OPEN(NEWUNIT=u, FILE=TRIM(tmpfile), STATUS='REPLACE', IOSTAT=ios)
+      IF (ios /= 0) THEN
+         WRITE(*,*) '  SKIP: cannot write temp namelist'
+         RETURN
+      END IF
+
+      ! Minimal file — only the groups needed for a clean state
+      WRITE(u,'(A)') '&coagulation_params /'
+      WRITE(u,'(A)') '&smolarkiewicz_params /'
+      WRITE(u,'(A)') '&mode_partitioning /'
+      WRITE(u,'(A)') '&output_options'
+      WRITE(u,'(A)') ' output_opts%iopt=1, output_opts%ib=31,'
+      WRITE(u,'(A)') ' output_opts%light=.false., output_opts%extradiag=.false.'
+      WRITE(u,'(A)') '/'
+      WRITE(u,'(A)') '&bin_parameters'
+      WRITE(u,'(A)') ' bin_params%d=0.1, bin_params%rmin=0.001, bin_params%rmax=20.0,'
+      WRITE(u,'(A)') ' bin_params%rhow=1000.0, bin_params%rhosv=1841.0'
+      WRITE(u,'(A)') '/'
+      WRITE(u,'(A)') '&hygroscopicity_params /'
+      ! Set distinctive non-default values for a few modes
+      WRITE(u,'(A)') '&mode_size_params'
+      WRITE(u,'(A)') ' cfg_number_median_radius(0) = 0.09'
+      WRITE(u,'(A)') ' cfg_number_median_radius(5) = 0.10'
+      WRITE(u,'(A)') ' cfg_sigma(0) = 1.55'
+      WRITE(u,'(A)') ' cfg_sigma(9) = 1.65'
+      WRITE(u,'(A)') '/'
+      WRITE(u,'(A)') '&file_paths /'
+      WRITE(u,'(A)') '&kcomp_selection /'
+      WRITE(u,'(A)') '&loop_bounds /'
+      WRITE(u,'(A)') '&logging /'
+      CLOSE(u)
+
+      CALL aerotab_config_init(TRIM(tmpfile))
+
+      ! cfg values updated
+      CALL assert_real('cfg_number_median_radius(0) set',     cfg_number_median_radius(0), 0.09_SHR_KIND_R8, np, nf)
+      CALL assert_real('cfg_number_median_radius(5) set',     cfg_number_median_radius(5), 0.10_SHR_KIND_R8, np, nf)
+      CALL assert_real('cfg_sigma(0) set',                    cfg_sigma(0),                1.55_SHR_KIND_R8, np, nf)
+      CALL assert_real('cfg_sigma(9) set',                    cfg_sigma(9),                1.65_SHR_KIND_R8, np, nf)
+
+      ! commondefinitions arrays written through in metres
+      CALL assert_real('originalNumberMedianRadius(0)', originalNumberMedianRadius(0), 0.09e-6_SHR_KIND_R8, np, nf)
+      CALL assert_real('originalNumberMedianRadius(5)', originalNumberMedianRadius(5), 0.10e-6_SHR_KIND_R8, np, nf)
+      CALL assert_real('originalSigma(0)',               originalSigma(0),              1.55_SHR_KIND_R8,    np, nf)
+      CALL assert_real('originalSigma(9)',               originalSigma(9),              1.65_SHR_KIND_R8,    np, nf)
+
+      ! kcomp 7 was set to 0.70 by test_load_namelist; verify it is not disturbed by this init call
+      CALL assert_real('cfg_number_median_radius(7) undisturbed', cfg_number_median_radius(7), 0.70_SHR_KIND_R8, np, nf)
+      CALL assert_real('originalNumberMedianRadius(7) undisturbed', originalNumberMedianRadius(7), 0.70e-6_SHR_KIND_R8, np, nf)
+
+      OPEN(NEWUNIT=u, FILE=TRIM(tmpfile), STATUS='OLD')
+      CLOSE(u, STATUS='DELETE')
+   END SUBROUTINE test_mode_size_params
 
 END PROGRAM aerotab_config_test
