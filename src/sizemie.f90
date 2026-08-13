@@ -2,7 +2,8 @@ subroutine sizemie (imin, imax, r, rbcn, d, vsi, vbci, voci, vai, &
      & vombg, fombg, vbcbg, fbcbg, dndlrk, dndlrkny, kcomp, itot, ib, &
      & vssol, vbcsol, vocsol, vasol, vw, fki, rh, Ctot, Nnat, catot, &
      & fac, fabc, faq, fracdim, xlam, xlami, xlamb, xlame, &
-     & fband, fb, cref, omega, gass, bext, kext, Cdry, extradiag) 
+     & fband, fb, cref, omega, gass, bext, kext, Cdry, extradiag, &
+     & unit_kcomp, unit_aerocom)
 
 ! **********************************************************************************
 !     Created by Alf Kirkevåg.
@@ -18,7 +19,8 @@ implicit none
 integer(SHR_KIND_IN), parameter  :: MAXANG = 40, MOMDIM = 10
 logical                          :: ANYANG, PERFCT, PRNT(2)
 integer(SHR_KIND_IN)             :: IPOLZN(4,2), NUMMOM, i, imax, j, k, kcomp, &
-     &                              itot, iband, ib, imin, numang, nmom
+     &                              itot, iband, ib, imin, numang, nmom, &
+     &                              unit_kcomp, unit_aerocom
 real(SHR_KIND_R8)                :: lam
 real(SHR_KIND_R8)                :: xlam(31), xlami(32), xlamb(31), xlame(31)
 real(SHR_KIND_R8)                :: MIMCUT, PMOM(0:MOMDIM,4), XMU(MAXANG), XX(2), Cdry, &
@@ -285,12 +287,12 @@ if(ib.eq.31) then  !   xlam(9)=0.44, xlam(11)=0.50, xlam(12)=0.55, xlam(15)=0.67
 !
   !$OMP CRITICAL (aerotab_lut)
   if(kcomp.eq.0) then
-   write(9500,7100) kcomp, rh, &
+   write(unit_aerocom,7100) kcomp, rh, &
      &     bebg(9), babg(9), bebg(11), babg(11), babg(12), &
      &     bebg(15), babg(15), bebg(18), babg(18), &
      &     bebglt1, bebggt1, backsc
   elseif(kcomp.eq.1) then
-   write(9500,8600) kcomp, rh, fombg, catot, fac, &
+   write(unit_aerocom,8600) kcomp, rh, fombg, catot, fac, &
      &     bext(9),  bext(11), bext(15), bext(18), &
      &     bebg(9),  bebg(11), bebg(15), bebg(18), &
      &     bebc(9),  bebc(11), bebc(15), bebc(18), &
@@ -301,7 +303,7 @@ if(ib.eq.31) then  !   xlam(9)=0.44, xlam(11)=0.50, xlam(12)=0.55, xlam(15)=0.67
      &     beoclt1, beocgt1, besult1, besugt1, backsc, &
      &     babg(12), babc(12), baoc(12), basu(12)
   elseif(kcomp.eq.2.or.kcomp.eq.3) then
-   write(9500,8200) kcomp, rh, catot, fac, &
+   write(unit_aerocom,8200) kcomp, rh, catot, fac, &
      &     bext(9),  bext(11), bext(15), bext(18), &
      &     bebg(9),  bebg(11), bebg(15), bebg(18), &
      &     bebc(9),  bebc(11), bebc(15), bebc(18), &
@@ -312,7 +314,7 @@ if(ib.eq.31) then  !   xlam(9)=0.44, xlam(11)=0.50, xlam(12)=0.55, xlam(15)=0.67
      &     beoclt1, beocgt1, besult1, besugt1, backsc, &
      &     babg(12), babc(12), baoc(12), basu(12)
   elseif(kcomp.eq.4) then
-   write(9500,6100) kcomp, rh, fbcbg, catot, fac, faq, &
+   write(unit_aerocom,6100) kcomp, rh, fbcbg, catot, fac, faq, &
      &     bext(9),  bext(11), bext(15), bext(18), &
      &     bebg(9),  bebg(11), bebg(15), bebg(18), &
      &     bebc(9),  bebc(11), bebc(15), bebc(18), &
@@ -323,7 +325,7 @@ if(ib.eq.31) then  !   xlam(9)=0.44, xlam(11)=0.50, xlam(12)=0.55, xlam(15)=0.67
      &     beoclt1, beocgt1, besult1, besugt1, backsc, &
      &     babg(12), babc(12), baoc(12), basu(12)
   else  ! kcomp = 5, 6, 7, 8, 9 or 10
-   write(9500,6100) kcomp, rh, catot, fac, fabc, faq, &
+   write(unit_aerocom,6100) kcomp, rh, catot, fac, fabc, faq, &
      &     bext(9),  bext(11), bext(15), bext(18), &
      &     bebg(9),  bebg(11), bebg(15), bebg(18), &
      &     bebc(9),  bebc(11), bebc(15), bebc(18), &
@@ -502,27 +504,27 @@ if(ib.eq.31) then  ! RRTMG SW
 !
   if(kcomp.eq.0) then
    do iband = 1, 14
-     write(9000,4000) kcomp, iband, rh, &
+     write(unit_kcomp,4000) kcomp, iband, rh, &
      &     omega(iband), gass(iband), bext(iband), kext(iband)
    enddo
   elseif(kcomp.eq.1) then
    do iband = 1, 14
-     write(9000,9500) kcomp, iband, rh, fombg, catot, fac, &
+     write(unit_kcomp,9500) kcomp, iband, rh, fombg, catot, fac, &
      &     omega(iband), gass(iband), bext(iband), kext(iband)
    enddo
   elseif(kcomp.eq.2.or.kcomp.eq.3) then
    do iband = 1, 14
-     write(9000,9100) kcomp, iband, rh, catot, fac, &
+     write(unit_kcomp,9100) kcomp, iband, rh, catot, fac, &
      &     omega(iband), gass(iband), bext(iband), kext(iband)
    enddo
   elseif(kcomp.eq.4) then
    do iband = 1, 14
-     write(9000,5000) kcomp, iband, rh, fbcbg, catot, fac, faq, &
+     write(unit_kcomp,5000) kcomp, iband, rh, fbcbg, catot, fac, faq, &
      &     omega(iband), gass(iband), bext(iband), kext(iband)
    enddo
   else ! (kcomp = 5, 6, 7, 8, 9 or 10)
    do iband = 1, 14
-     write(9000,5000) kcomp, iband, rh, catot, fac, fabc, faq, &
+     write(unit_kcomp,5000) kcomp, iband, rh, catot, fac, fabc, faq, &
      &     omega(iband), gass(iband), bext(iband), kext(iband)
    enddo
   endif
@@ -532,27 +534,27 @@ elseif(ib.eq.19) then  ! RRTMG LW
 !     We only need (1-omega)*kext, since mass is abtained via the SW files
  if(kcomp.eq.0) then
    do iband = 1, 16
-     write(9009,4010) kcomp, iband, rh, &
+     write(unit_kcomp,4010) kcomp, iband, rh, &
      &     (1.0-omega(iband))*kext(iband)
    enddo
   elseif(kcomp.eq.1) then
    do iband = 1, 16
-     write(9009,9510) kcomp, iband, rh, fombg, catot, fac, &
+     write(unit_kcomp,9510) kcomp, iband, rh, fombg, catot, fac, &
      &     (1.0-omega(iband))*kext(iband)
    enddo
   elseif(kcomp.eq.2.or.kcomp.eq.3) then
    do iband = 1, 16
-     write(9009,9110) kcomp, iband, rh, catot, fac, &
+     write(unit_kcomp,9110) kcomp, iband, rh, catot, fac, &
      &     (1.0-omega(iband))*kext(iband)
    enddo
   elseif(kcomp.eq.4) then
    do iband = 1, 16
-     write(9009,5010) kcomp, iband, rh, fbcbg, catot, fac, faq, &
+     write(unit_kcomp,5010) kcomp, iband, rh, fbcbg, catot, fac, faq, &
      &     (1.0-omega(iband))*kext(iband)
    enddo
   else  ! kcomp=5-10
    do iband = 1, 16
-     write(9009,5010) kcomp, iband, rh, catot, fac, fabc, faq, &
+     write(unit_kcomp,5010) kcomp, iband, rh, catot, fac, fabc, faq, &
      &     (1.0-omega(iband))*kext(iband)
    enddo
   endif
@@ -562,28 +564,28 @@ elseif(ib.eq.29) then  ! CAM-RT SW
 
  if(itot.eq.0.and.ib.ge.12) then
    do iband = 1, 12
-     write(9000,4000) kcomp, iband, rh, &
+     write(unit_kcomp,4000) kcomp, iband, rh, &
      &     omega(iband), gass(iband), bext(iband), kext(iband)
    enddo
  elseif(itot.eq.1.and.ib.ge.12) then
   if(kcomp.eq.1) then
    do iband = 1, 12
-     write(9000,9500) kcomp, iband, rh, fombg, catot, fac, &
+     write(unit_kcomp,9500) kcomp, iband, rh, fombg, catot, fac, &
      &     omega(iband), gass(iband), bext(iband), kext(iband)
    enddo
   elseif(kcomp.eq.2.or.kcomp.eq.3) then
    do iband = 1, 12
-     write(9000,9100) kcomp, iband, rh, catot, fac, &
+     write(unit_kcomp,9100) kcomp, iband, rh, catot, fac, &
      &     omega(iband), gass(iband), bext(iband), kext(iband)
    enddo
   elseif(kcomp.eq.4) then
    do iband = 1, 12
-     write(9000,5000) kcomp, iband, rh, fbcbg, catot, fac, faq, &
+     write(unit_kcomp,5000) kcomp, iband, rh, fbcbg, catot, fac, faq, &
      &     omega(iband), gass(iband), bext(iband), kext(iband)
    enddo
   else  ! kcomp=6-10
    do iband = 1, 12
-     write(9000,5000) kcomp, iband, rh, catot, fac, fabc, faq, &
+     write(unit_kcomp,5000) kcomp, iband, rh, catot, fac, fabc, faq, &
      &     omega(iband), gass(iband), bext(iband), kext(iband)
    enddo
   endif

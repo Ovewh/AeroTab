@@ -73,7 +73,7 @@ program AeroTab   ! Program for making Aerosol look-up tables for CAM5-Oslo
 !     at the NorESM github documentions repository.      
 ! ===================================================================================
 
-use shr_kind_mod, only: SHR_KIND_IN, SHR_KIND_R8, SHR_CONST_PI, SHR_CONST_E, SHR_CONST_EPS
+use shr_kind_mod, only: SHR_KIND_IN, SHR_KIND_R8, SHR_KIND_CL, SHR_CONST_PI, SHR_CONST_E, SHR_CONST_EPS
 use aerotab_config
 use aerotab_logging
 use omp_lib
@@ -116,6 +116,17 @@ REAL(SHR_KIND_R8) pi, e, testnumb
 LOGICAL light, lightconteq, lightrhsub, extradiag
 character(len=200) :: logmsg
 COMPLEX cref(5,31)
+
+!     Per-irelh scratch output units/files. Since irelh is the only
+!     parallelized loop (see OMP PARALLEL DO below), each irelh thread
+!     writes its rows to its own scratch file instead of contending on a
+!     shared unit; a serial pass after the parallel loop then appends the
+!     scratch files, in irelh order, onto the real kcomp*/lwkcomp*/aerocomk*
+!     output units. This keeps row order deterministic regardless of which
+!     thread happens to finish first.
+INTEGER(SHR_KIND_IN) unit_kcomp, unit_aerocom, real_kcomp_unit, scratch_unit, scratch_ios
+CHARACTER(LEN=SHR_KIND_CL) scratch_kcomp_fname, scratch_aerocom_fname
+CHARACTER(LEN=1024) scratch_line
 
 !     Assumed radius for coagulating (fine mode) particles in um  
 !o      PARAMETER (rcoag_so4n = 0.0118)  ! rk for kcomp=1
@@ -252,8 +263,18 @@ rh=relh(10)
 call hygro (rh, xbc, xdst, xoc, xs, xa, xss, &
      &                      rhda, rhca, rhdss, rhcss)
 
-!     Open output files for use in CAM-Oslo: 
+!     Open output files for use in CAM-Oslo:
 call openfiles(kcomp,iopt,ib,extradiag)
+
+!     openfiles opens unit 9000 for kcomp*.out (ib=31 or 29) or unit 9009
+!     for lwkcomp*.out (ib=19) -- exactly one of the two, per the ib.ne.19 /
+!     ib.eq.19 gating in openfiles.f90. Scratch files for the kcomp/lwkcomp
+!     LUT are concatenated onto whichever of these is actually open.
+if(ib.eq.19) then
+  real_kcomp_unit = 9009
+else
+  real_kcomp_unit = 9000
+endif
 
 !     Add header info for all look-up tables for each kcomp:
 call tableinfo (kcomp, xbc, xdst, xoc, xs, xa, xss, relh, &
@@ -353,6 +374,7 @@ call tableinfo (kcomp, xbc, xdst, xoc, xs, xa, xss, relh, &
 !$OMP   PRIVATE(vsi, vbci, voci, vai) &
 !$OMP   PRIVATE(vssol, vbcsol, vocsol, vasol, vw, fki) &
 !$OMP   PRIVATE(omega, gass, bext, babs, kext) &
+!$OMP   PRIVATE(unit_kcomp, unit_aerocom, scratch_kcomp_fname, scratch_aerocom_fname) &
 !$OMP   SCHEDULE(DYNAMIC)
          do irelh = irelh1, irelh2
 !              do irelh = 1,1
@@ -362,6 +384,17 @@ call tableinfo (kcomp, xbc, xdst, xoc, xs, xa, xss, relh, &
 
 !              relative humidity:
          rh=relh(irelh)
+
+!              Open this irelh's private scratch LUT files (see comment
+!              on the unit_kcomp/unit_aerocom declarations above):
+         if(iopt.eq.1) then
+           unit_kcomp   = 20000 + irelh
+           unit_aerocom = 20100 + irelh
+           write(scratch_kcomp_fname,  '(A,I0,A,I0)') '.aerotab_scratch_kcomp',   kcomp, '_', irelh
+           write(scratch_aerocom_fname,'(A,I0,A,I0)') '.aerotab_scratch_aerocom', kcomp, '_', irelh
+           open(unit_kcomp,   file=TRIM(scratch_kcomp_fname),   status='replace')
+           open(unit_aerocom, file=TRIM(scratch_aerocom_fname), status='replace')
+         endif
 
 !X              extra test loop for hygroscopic growth plots (with e.g. irelh=1,1 in the loop above)
 !                do 540 irh=1,99,2
@@ -650,7 +683,7 @@ call sizemie(imini, imaxi, r, rbcn, d, vsi, vbci, voci, vai, &
      &  dndlrk, dndlrkny, kcomp, itot, ib, vssol, vbcsol, vocsol, vasol, &
      &  vw, fki, rh, Ctot, Nnat, cat, fac, fabc, faq, fracdim, xlam, &
      &  xlami, xlamb, xlame, fband, fb, cref, omega, gass, bext, kext, &
-     &  Cdry, extradiag)
+     &  Cdry, extradiag, unit_kcomp, unit_aerocom)
 endif
 
 if(iopt.eq.1) then
@@ -704,8 +737,48 @@ enddo  ! ifaq
       enddo  ! ictot
         enddo  ! ifbcbg
         enddo  ! ifombg
+
+!              Close this irelh's private scratch LUT files (flushes them
+!              to disk before the serial concatenation pass below):
+         if(iopt.eq.1) then
+           close(unit_kcomp)
+           close(unit_aerocom)
+         endif
+
          enddo  ! irelh
 !$OMP END PARALLEL DO
+
+!     Serial pass: append each irelh's scratch LUT rows, in irelh order,
+!     onto the real output units, then delete the scratch files. This is
+!     what keeps kcomp*/lwkcomp*/aerocomk*.out row order deterministic
+!     across runs despite irelh being computed in parallel above.
+if(iopt.eq.1) then
+  do irelh = irelh1, irelh2
+    write(scratch_kcomp_fname,  '(A,I0,A,I0)') '.aerotab_scratch_kcomp',   kcomp, '_', irelh
+    write(scratch_aerocom_fname,'(A,I0,A,I0)') '.aerotab_scratch_aerocom', kcomp, '_', irelh
+
+    open(newunit=scratch_unit, file=TRIM(scratch_kcomp_fname), status='old', action='read')
+    do
+      read(scratch_unit, '(A)', iostat=scratch_ios) scratch_line
+      if (scratch_ios /= 0) exit
+      write(real_kcomp_unit, '(A)') TRIM(scratch_line)
+    enddo
+    close(scratch_unit, status='delete')
+
+    if (ib.eq.31) then
+      open(newunit=scratch_unit, file=TRIM(scratch_aerocom_fname), status='old', action='read')
+      do
+        read(scratch_unit, '(A)', iostat=scratch_ios) scratch_line
+        if (scratch_ios /= 0) exit
+        write(9500, '(A)') TRIM(scratch_line)
+      enddo
+      close(scratch_unit, status='delete')
+    else
+      open(newunit=scratch_unit, file=TRIM(scratch_aerocom_fname), status='old', action='read')
+      close(scratch_unit, status='delete')
+    endif
+  enddo
+endif
 
 enddo  ! kcomp
 
