@@ -46,7 +46,7 @@ STDOPT      = -fdefault-real-8
 FCOPT       = -O4
 DEBUG       = -g -ggdb
 
-OPTFLAGS=${FCOPT}
+OPTFLAGS=${FCOPT} -fopenmp
 
 #############################################################################
 

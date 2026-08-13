@@ -66,7 +66,9 @@ CONTAINS
          case (LOG_VERBOSE); prefix = '[VERB ]'
          case default;       prefix = '[?????]'
       end select
+      !$OMP CRITICAL (aerotab_log)
       write(log_unit,'(A," (",A,") ",A)') prefix, trim(location), trim(message)
+      !$OMP END CRITICAL (aerotab_log)
    END SUBROUTINE log_write
 
 END MODULE aerotab_logging

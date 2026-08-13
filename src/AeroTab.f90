@@ -76,6 +76,7 @@ program AeroTab   ! Program for making Aerosol look-up tables for CAM5-Oslo
 use shr_kind_mod, only: SHR_KIND_IN, SHR_KIND_R8, SHR_CONST_PI, SHR_CONST_E, SHR_CONST_EPS
 use aerotab_config
 use aerotab_logging
+use omp_lib
 
 implicit none
 
@@ -176,6 +177,7 @@ write(*,'(A,A)') 'AeroTab: log -> ', TRIM(log_filename)
 write(*,'(A,I0,A,I0)') 'irelh: ', cfg_irelh1, ' to ', cfg_irelh2
 write(*,'(A,I0)') 'ib = ', ib
 write(*,'(A,11I3)') 'kcomps:', kcomp_list(1:nkcomp)
+write(*,'(A,I0,A)') 'OpenMP: running with up to ', omp_get_max_threads(), ' thread(s)'
 
 !     Initialization and calculations of look-up tables starts here...       
 
@@ -335,9 +337,28 @@ call tableinfo (kcomp, xbc, xdst, xoc, xs, xa, xss, relh, &
 !             note that not all combinations are allowed (or taken into account, see above)                 
 
 
+!$OMP PARALLEL DO DEFAULT(SHARED) FIRSTPRIVATE(Ctot0) &
+!$OMP   PRIVATE(ifombg, ifbcbg, ictot, ictote, ifac, ifbc, ifaq) &
+!$OMP   PRIVATE(rh, xbc, xdst, xoc, xs, xa, xss, rhda, rhca, rhdss, rhcss) &
+!$OMP   PRIVATE(fombg, vombg, fbcbg, vbcbg) &
+!$OMP   PRIVATE(Cac, Cas1, Cas2, Cas3, Cabc, Caoc, Caso4) &
+!$OMP   PRIVATE(fac, fabc, faq, dCtot, Ctot, Cdry, cat, numb) &
+!$OMP   PRIVATE(cintbg, cintsc, cintsa, cintbc, cintoc) &
+!$OMP   PRIVATE(cintbg05, cintsc05, cintsa05, cintbc05, cintoc05) &
+!$OMP   PRIVATE(cintbg125, cintsc125, cintsa125, cintbc125, cintoc125) &
+!$OMP   PRIVATE(cintsu, cintsu05, cintsu125) &
+!$OMP   PRIVATE(aaero, aaeros, vaero, vaeros, aaerol, vaerol) &
+!$OMP   PRIVATE(bclt05, bcgt125, rkny, rknywet, logmsg) &
+!$OMP   PRIVATE(dndlrkny, dndlrk) &
+!$OMP   PRIVATE(vsi, vbci, voci, vai) &
+!$OMP   PRIVATE(vssol, vbcsol, vocsol, vasol, vw, fki) &
+!$OMP   PRIVATE(omega, gass, bext, babs, kext) &
+!$OMP   SCHEDULE(DYNAMIC)
          do irelh = irelh1, irelh2
 !              do irelh = 1,1
+!$OMP CRITICAL (aerotab_stdout)
          write(*,'(A,I0,A,I0)') '  irelh=', irelh, '/', irelh2
+!$OMP END CRITICAL (aerotab_stdout)
 
 !              relative humidity:
          rh=relh(irelh)
@@ -491,23 +512,31 @@ if(kcomp.ge.1.and.kcomp.le.10) then
  endif
 !      Output to the run-log
   call log_write(LOG_INFO, 'AeroTab', 'background contribution:')
+  !$OMP CRITICAL (aerotab_log)
   if (log_level >= LOG_INFO) write(log_unit, *) Ctot0
+  !$OMP END CRITICAL (aerotab_log)
 !       contribution to Ctot from internally mixed (non-background) H2SO4 and (NH4)2SO4
 !       (note: only H2SO4 for kcomp=1 since ifaq=1 there)
   dCtot=Caso4
   Ctot=Ctot0+dCtot
   call log_write(LOG_INFO, 'AeroTab', 'sulfate contribution and acc. total (a, tot):')
+  !$OMP CRITICAL (aerotab_log)
   if (log_level >= LOG_INFO) write(log_unit, *) dCtot, Ctot
+  !$OMP END CRITICAL (aerotab_log)
 !       contribution to Ctot from internally mixed (non-background) BC
   dCtot=Cabc
   Ctot=Ctot+dCtot
   call log_write(LOG_INFO, 'AeroTab', 'BC contribution and accumulated total (a, tot):')
+  !$OMP CRITICAL (aerotab_log)
   if (log_level >= LOG_INFO) write(log_unit, *) dCtot, Ctot
+  !$OMP END CRITICAL (aerotab_log)
 !       contribution to Ctot from internally mixed (non-background) OC
   dCtot=Caoc
   Ctot=Ctot+dCtot
   call log_write(LOG_INFO, 'AeroTab', 'OC contribution and accumulated total (a, tot):')
+  !$OMP CRITICAL (aerotab_log)
   if (log_level >= LOG_INFO) write(log_unit, *) dCtot, Ctot
+  !$OMP END CRITICAL (aerotab_log)
 else
   Ctot=Ctot0
 endif
@@ -571,27 +600,33 @@ if(itot.eq.0) then
   do i=1,imax
     dndlrk(i)=dndlrkny(i)
     numb=numb+dndlrk(i)*d
+    !$OMP CRITICAL (aerotab_lut)
     if(extradiag) &
      &      write(9001,500) r(i), dndlrkny(i), &
      &      cat, fac, fabc, faq, rh, kcomp
+    !$OMP END CRITICAL (aerotab_lut)
   enddo
 else
   do i=1,imax
     if(dndlrkny(i).lt.0.0) then
+      !$OMP CRITICAL (aerotab_stdout)
       write(*,*) 'dndlrkny(i) < 0 !'
+      !$OMP END CRITICAL (aerotab_stdout)
       call log_write(LOG_INFO, 'AeroTab', 'dndlrkny(i) < 0 !')
       stop
     endif
     numb=numb+dndlrkny(i)*d
+    !$OMP CRITICAL (aerotab_lut)
     if(extradiag) then
 !          Additional output (for testing purposes only)
-     write(12,100) r(i), dndlrk0(i) 
+     write(12,100) r(i), dndlrk0(i)
      write(13,100) r(i), dndlrkny(i)
      write(14,100) r(i), dndlrkny(i)*(4.0*pi/3.0)*r(i)**3
     endif
-     if(extradiag) &
+    if(extradiag) &
      &      write(9001,500) r(i), dndlrkny(i), &
      &      cat, fac, fabc, faq, rh, kcomp
+    !$OMP END CRITICAL (aerotab_lut)
   enddo
   if(itilp.eq.1) then
 !        Make look-up tables for (fitted) lognormal mode parameters 
@@ -621,34 +656,36 @@ endif
 if(iopt.eq.1) then
 !      Here comes the aerodryk*.out look-up tables:
 if(ib.eq.31.and.irelh.eq.1) then
- aaerol=aaero-aaeros                              
+ aaerol=aaero-aaeros
  vaerol=vaero-vaeros
- if(itot.eq.1) then                              
+ !$OMP CRITICAL (aerotab_lut)
+ if(itot.eq.1) then
    if(kcomp.eq.1) then
      write(9600,2100) kcomp, fombg, cat, fac, &
      &     cintbg, cintbg05, cintbg125, cintbc, cintbc05, cintbc125, &
      &     cintoc, cintoc05, cintoc125, cintsc, cintsc05, cintsc125, &
-     &     cintsa, cintsa05, cintsa125, aaeros, aaerol, vaeros, vaerol          
-   elseif(kcomp.eq.2.or.kcomp.eq.3) then         
+     &     cintsa, cintsa05, cintsa125, aaeros, aaerol, vaeros, vaerol
+   elseif(kcomp.eq.2.or.kcomp.eq.3) then
      write(9600,2000) kcomp, cat, fac, &
      &     cintbg, cintbg05, cintbg125, cintbc, cintbc05, cintbc125, &
      &     cintoc, cintoc05, cintoc125, cintsc, cintsc05, cintsc125, &
-     &     cintsa, cintsa05, cintsa125, aaeros, aaerol, vaeros, vaerol          
+     &     cintsa, cintsa05, cintsa125, aaeros, aaerol, vaeros, vaerol
    elseif(kcomp.eq.4) then
      write(9600,3000) kcomp, fbcbg, cat, fac, faq, &
      &     cintbg, cintbg05, cintbg125, cintbc, cintbc05, cintbc125, &
      &     cintoc, cintoc05, cintoc125, cintsc, cintsc05, cintsc125, &
-     &     cintsa, cintsa05, cintsa125, aaeros, aaerol, vaeros, vaerol          
+     &     cintsa, cintsa05, cintsa125, aaeros, aaerol, vaeros, vaerol
    else  ! (kcomp=5-10))
      write(9600,3000) kcomp, cat, fac, fabc, faq, &
      &     cintbg, cintbg05, cintbg125, cintbc, cintbc05, cintbc125, &
      &     cintoc, cintoc05, cintoc125, cintsc, cintsc05, cintsc125, &
-     &     cintsa, cintsa05, cintsa125, aaeros, aaerol, vaeros, vaerol          
-   endif 
+     &     cintsa, cintsa05, cintsa125, aaeros, aaerol, vaeros, vaerol
+   endif
  else  ! itot (kcomp=0)
    write(9600,4000) kcomp, cintbg, cintbg05, cintbg125, &
-     &     aaeros, aaerol, vaeros, vaerol          
+     &     aaeros, aaerol, vaeros, vaerol
  endif ! itot
+ !$OMP END CRITICAL (aerotab_lut)
 endif ! ib & relh
 
 !     A rough check:       
@@ -668,6 +705,7 @@ enddo  ! ifaq
         enddo  ! ifbcbg
         enddo  ! ifombg
          enddo  ! irelh
+!$OMP END PARALLEL DO
 
 enddo  ! kcomp
 

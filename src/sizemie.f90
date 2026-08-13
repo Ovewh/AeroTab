@@ -251,6 +251,7 @@ do iband = 1, ib
   bext(iband) =betae*1.e-3
   kext(iband) =betae/Ctot
   babs(iband) =(1.0-omega(iband))*bext(iband)
+!$OMP CRITICAL (aerotab_lut)
 if(extradiag) then
   write(40,3000) xlam(iband), omega(iband)
   write(41,3000) xlam(iband), gass(iband)
@@ -258,6 +259,7 @@ if(extradiag) then
   write(43,3000) xlam(iband), kext(iband)
   write(44,3000) xlam(iband), kext(iband)*Ctot/Cdry
 endif
+!$OMP END CRITICAL (aerotab_lut)
 !        if(iband.eq.12) then
 !          write(*,*) iband, xlam(iband), omega(iband)
 !          write(*,*) iband, kext(iband), kext(iband)*(1.0-omega(iband)) 
@@ -281,15 +283,12 @@ if(ib.eq.31) then  !   xlam(9)=0.44, xlam(11)=0.50, xlam(12)=0.55, xlam(15)=0.67
 !
 !      Here comes the aerocomk*.out look-up tables:
 !
+  !$OMP CRITICAL (aerotab_lut)
   if(kcomp.eq.0) then
    write(9500,7100) kcomp, rh, &
      &     bebg(9), babg(9), bebg(11), babg(11), babg(12), &
      &     bebg(15), babg(15), bebg(18), babg(18), &
      &     bebglt1, bebggt1, backsc
-!          write(*,*) 'bext(12) =', bext(12)
-!          write(*,*) 'bext12sum=', bebglt1+bebggt1
-!          write(*,*) 'backsc=', backsc
-!          write(*,*) 'S* =', bext(12)/backsc
   elseif(kcomp.eq.1) then
    write(9500,8600) kcomp, rh, fombg, catot, fac, &
      &     bext(9),  bext(11), bext(15), bext(18), &
@@ -300,7 +299,7 @@ if(ib.eq.31) then  !   xlam(9)=0.44, xlam(11)=0.50, xlam(12)=0.55, xlam(15)=0.67
      &     babs(9),  babs(11), babs(12), babs(15), babs(18), &
      &     bebglt1, bebggt1, bebclt1, bebcgt1, &
      &     beoclt1, beocgt1, besult1, besugt1, backsc, &
-     &     babg(12), babc(12), baoc(12), basu(12) 
+     &     babg(12), babc(12), baoc(12), basu(12)
   elseif(kcomp.eq.2.or.kcomp.eq.3) then
    write(9500,8200) kcomp, rh, catot, fac, &
      &     bext(9),  bext(11), bext(15), bext(18), &
@@ -311,12 +310,7 @@ if(ib.eq.31) then  !   xlam(9)=0.44, xlam(11)=0.50, xlam(12)=0.55, xlam(15)=0.67
      &     babs(9),  babs(11), babs(12), babs(15), babs(18), &
      &     bebglt1, bebggt1, bebclt1, bebcgt1, &
      &     beoclt1, beocgt1, besult1, besugt1, backsc, &
-     &     babg(12), babc(12), baoc(12), basu(12) 
-!          write(*,*) 'bext(12) =', bext(12)
-!          write(*,*) 'bext12sum=', bebglt1+bebggt1+bebclt1+bebcgt1
-!     $                            +beoclt1+beocgt1+besult1+besugt1      
-!          write(*,*) 'backsc=', backsc
-!          write(*,*) 'S* =', bext(12)/backsc
+     &     babg(12), babc(12), baoc(12), basu(12)
   elseif(kcomp.eq.4) then
    write(9500,6100) kcomp, rh, fbcbg, catot, fac, faq, &
      &     bext(9),  bext(11), bext(15), bext(18), &
@@ -327,12 +321,7 @@ if(ib.eq.31) then  !   xlam(9)=0.44, xlam(11)=0.50, xlam(12)=0.55, xlam(15)=0.67
      &     babs(9),  babs(11), babs(12), babs(15), babs(18), &
      &     bebglt1, bebggt1, bebclt1, bebcgt1, &
      &     beoclt1, beocgt1, besult1, besugt1, backsc, &
-     &     babg(12), babc(12), baoc(12), basu(12)  
-!          write(*,*) 'bext(12) =', bext(12)
-!          write(*,*) 'bext12sum=', bebglt1+bebggt1+bebclt1+bebcgt1
-!     $                            +beoclt1+beocgt1+besult1+besugt1      
-!          write(*,*) 'backsc=', backsc
-!          write(*,*) 'S* =', bext(12)/backsc
+     &     babg(12), babc(12), baoc(12), basu(12)
   else  ! kcomp = 5, 6, 7, 8, 9 or 10
    write(9500,6100) kcomp, rh, catot, fac, fabc, faq, &
      &     bext(9),  bext(11), bext(15), bext(18), &
@@ -343,15 +332,9 @@ if(ib.eq.31) then  !   xlam(9)=0.44, xlam(11)=0.50, xlam(12)=0.55, xlam(15)=0.67
      &     babs(9),  babs(11), babs(12), babs(15), babs(18), &
      &     bebglt1, bebggt1, bebclt1, bebcgt1, &
      &     beoclt1, beocgt1, besult1, besugt1, backsc, &
-     &     babg(12), babc(12), baoc(12), basu(12)  
-!          write(*,*) 'bext(12) =', bext(12)
-!          write(*,*) 'bext12sum=', bebglt1+bebggt1+bebclt1+bebcgt1
-!     $                            +beoclt1+beocgt1+besult1+besugt1      
-!          write(*,*) 'k, besu(12) =', kcomp, besu(12)
-!          write(*,*) 'k, besu12sum=', kcomp, besult1+besugt1 
-!          write(*,*) 'backsc=', backsc
-!          write(*,*) 'S* =', bext(12)/backsc
+     &     babg(12), babc(12), baoc(12), basu(12)
   endif ! kcomp
+  !$OMP END CRITICAL (aerotab_lut)
 !ANG+   some extra angstrom diagnostics
 !       xlam(9)=0.44, xlam(11)=0.50, xlam(12)=0.55, xlam(15)=0.67 and xlam(18)=0.87 um 
 !        angext = -log(bext(18)/bext(9))/log(xlam(18)/xlam(9))
@@ -512,6 +495,7 @@ endif  ! ib=29 or ib=31
 !    The CAM-RT / RRTMG optics look-up tables are made below, by writing 
 !    the results to file (unit=9000 for SW, unit=9001 for LW) 
 
+!$OMP CRITICAL (aerotab_lut)
 if(ib.eq.31) then  ! RRTMG SW
 !
 !      Here comes the kcomp*.out look-up tables:
@@ -544,7 +528,7 @@ if(ib.eq.31) then  ! RRTMG SW
   endif
 !
 !19/11-2013:
-elseif(ib.eq.19) then  ! RRTMG LW  
+elseif(ib.eq.19) then  ! RRTMG LW
 !     We only need (1-omega)*kext, since mass is abtained via the SW files
  if(kcomp.eq.0) then
    do iband = 1, 16
@@ -606,6 +590,7 @@ elseif(ib.eq.29) then  ! CAM-RT SW
  endif
 
 endif
+!$OMP END CRITICAL (aerotab_lut)
 
 3000 format(2(x,e12.5))
 4000 format(2I3,f8.3,4(x,e12.5))
