@@ -55,8 +55,8 @@ VPATH_TMP:=$(subst ${space},${kolon},${MDL_PTH})
 # Source file names with directories removed
 SRC_LST := shr_kind_mod.F90\
    aerotab_logging.F90\
-   aerotab_config.F90\
    commondefinitions.F90\
+   aerotab_config.F90\
    AeroTab.f90\
    specbands.f90\
    constsize.f90\
