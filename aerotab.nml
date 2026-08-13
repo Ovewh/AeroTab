@@ -53,6 +53,20 @@ hygro_params%xoc = 0.14
                              1.80,   1.80,   1.80,   1.80
 /
 
+! AeroCom MMPPE optics perturbation (https://github.com/aerocom-community/experiments/blob/main/phase-4/MMPPE/MMPPE.md).
+! Target imaginary refractive index at the 0.55 um reference wavelength for
+! BC, OC and dust. A negative value (the default) means "no override, use
+! the input/*.inp table as-is" — the whole spectral table for that
+! component is then scaled uniformly so its 0.55 um value matches the
+! requested target, preserving the table's spectral shape.
+! MMPPE defaults/ranges: rad_bc_ni 0.71 [0.2,0.9], rad_oc_ni 0.0055 [0.0001,0.05],
+! rad_du_ni 1e-3 [2e-4,1e-2].
+&optics_perturbation
+cfg_rad_bc_ni = -1.0
+cfg_rad_oc_ni = -1.0
+cfg_rad_du_ni = -1.0
+/
+
 &file_paths
 input_dir = 'input/'
 output_dir = './'

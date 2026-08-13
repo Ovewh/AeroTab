@@ -1,6 +1,7 @@
 PROGRAM aerotab_config_test
    USE shr_kind_mod
    USE aerotab_config
+   USE aerotab_refind_utils, ONLY: table_lookup, ni_scale_factor
    USE commondefinitions, ONLY: originalNumberMedianRadius, originalSigma
    IMPLICIT NONE
 
@@ -12,6 +13,8 @@ PROGRAM aerotab_config_test
    CALL test_missing_file(npass, nfail)
    CALL test_derived_values(npass, nfail)
    CALL test_mode_size_params(npass, nfail)
+   CALL test_ni_scale_factor(npass, nfail)
+   CALL test_table_lookup(npass, nfail)
 
    WRITE(*,*)
    IF (nfail == 0) THEN
@@ -114,6 +117,10 @@ CONTAINS
       CALL assert_real('cfg_sigma(0)',                 cfg_sigma(0),                 1.60_SHR_KIND_R8,    np, nf)
       CALL assert_real('cfg_sigma(7)',                 cfg_sigma(7),                 2.00_SHR_KIND_R8,    np, nf)
       CALL assert_real('cfg_sigma(8)',                 cfg_sigma(8),                 2.10_SHR_KIND_R8,    np, nf)
+      ! MMPPE optics perturbation: sentinel default means "no override"
+      CALL assert_real('cfg_rad_bc_ni', cfg_rad_bc_ni, -1.0_SHR_KIND_R8, np, nf)
+      CALL assert_real('cfg_rad_oc_ni', cfg_rad_oc_ni, -1.0_SHR_KIND_R8, np, nf)
+      CALL assert_real('cfg_rad_du_ni', cfg_rad_du_ni, -1.0_SHR_KIND_R8, np, nf)
    END SUBROUTINE test_defaults
 
    ! ---------------------------------------------------------------
@@ -178,6 +185,11 @@ CONTAINS
       WRITE(u,'(A)') '             1.65, 2.10, 2.20, 1.80, 1.70,'
       WRITE(u,'(A)') '             1.90, 1.90, 1.90, 1.90'
       WRITE(u,'(A)') '/'
+      WRITE(u,'(A)') '&optics_perturbation'
+      WRITE(u,'(A)') ' cfg_rad_bc_ni = 0.80'
+      WRITE(u,'(A)') ' cfg_rad_oc_ni = 0.010'
+      WRITE(u,'(A)') ' cfg_rad_du_ni = 5.0e-3'
+      WRITE(u,'(A)') '/'
       WRITE(u,'(A)') '&file_paths'
       WRITE(u,'(A)') " input_dir   = 'data/'"
       WRITE(u,'(A)') " output_dir  = 'out/'"
@@ -238,6 +250,9 @@ CONTAINS
       CALL assert_real('cfg_number_median_radius(7)',  cfg_number_median_radius(7),  0.70_SHR_KIND_R8,    np, nf)
       CALL assert_real('cfg_sigma(0)',                 cfg_sigma(0),                 1.70_SHR_KIND_R8,    np, nf)
       CALL assert_real('cfg_sigma(7)',                 cfg_sigma(7),                 2.10_SHR_KIND_R8,    np, nf)
+      CALL assert_real('cfg_rad_bc_ni',       cfg_rad_bc_ni,       0.80_SHR_KIND_R8,   np, nf)
+      CALL assert_real('cfg_rad_oc_ni',       cfg_rad_oc_ni,       0.010_SHR_KIND_R8,  np, nf)
+      CALL assert_real('cfg_rad_du_ni',       cfg_rad_du_ni,       5.0e-3_SHR_KIND_R8, np, nf)
       ! verify commondefinitions arrays were updated (stored in metres)
       CALL assert_real('originalNumberMedianRadius(0)', originalNumberMedianRadius(0), 0.10e-6_SHR_KIND_R8, np, nf)
       CALL assert_real('originalNumberMedianRadius(7)', originalNumberMedianRadius(7), 0.70e-6_SHR_KIND_R8, np, nf)
@@ -350,6 +365,7 @@ CONTAINS
       WRITE(u,'(A)') ' cfg_sigma(0) = 1.55'
       WRITE(u,'(A)') ' cfg_sigma(9) = 1.65'
       WRITE(u,'(A)') '/'
+      WRITE(u,'(A)') '&optics_perturbation /'
       WRITE(u,'(A)') '&file_paths /'
       WRITE(u,'(A)') '&kcomp_selection /'
       WRITE(u,'(A)') '&loop_bounds /'
@@ -377,5 +393,56 @@ CONTAINS
       OPEN(NEWUNIT=u, FILE=TRIM(tmpfile), STATUS='OLD')
       CLOSE(u, STATUS='DELETE')
    END SUBROUTINE test_mode_size_params
+
+   ! ---------------------------------------------------------------
+   ! Test 6: ni_scale_factor — MMPPE calibration ratio, pure function
+   ! ---------------------------------------------------------------
+   SUBROUTINE test_ni_scale_factor(np, nf)
+      INTEGER, INTENT(INOUT) :: np, nf
+      WRITE(*,*) ''
+      WRITE(*,*) 'Test: ni_scale_factor'
+      CALL assert_real('sentinel (<0) -> scale 1.0', &
+         ni_scale_factor(0.79_SHR_KIND_R8, -1.0_SHR_KIND_R8), 1.0_SHR_KIND_R8, np, nf)
+      CALL assert_real('target == ref -> scale 1.0', &
+         ni_scale_factor(0.79_SHR_KIND_R8, 0.79_SHR_KIND_R8), 1.0_SHR_KIND_R8, np, nf)
+      CALL assert_real('target = 2x ref -> scale 2.0', &
+         ni_scale_factor(0.5_SHR_KIND_R8, 1.0_SHR_KIND_R8), 2.0_SHR_KIND_R8, np, nf)
+   END SUBROUTINE test_ni_scale_factor
+
+   ! ---------------------------------------------------------------
+   ! Test 7: table_lookup — bracket-search interpolation against a fixture
+   !   Fixture rows: (0.40, 1.50, 1.0e-2), (0.60, 1.60, 2.0e-2)
+   !   At lambda=0.50 (midpoint): nr=1.55, ni=0.015, stored as nr - i*ni
+   ! ---------------------------------------------------------------
+   SUBROUTINE test_table_lookup(np, nf)
+      INTEGER, INTENT(INOUT) :: np, nf
+      CHARACTER(LEN=32) :: tmpfile = 'test_refind_fixture.inp'
+      INTEGER :: u, ios
+      COMPLEX :: cval
+
+      WRITE(*,*) ''
+      WRITE(*,*) 'Test: table_lookup interpolation'
+
+      OPEN(NEWUNIT=u, FILE=TRIM(tmpfile), STATUS='REPLACE', IOSTAT=ios)
+      IF (ios /= 0) THEN
+         WRITE(*,*) '  SKIP: cannot write temp fixture'
+         RETURN
+      END IF
+      WRITE(u,'(A)') 'c fixture header line 1'
+      WRITE(u,'(A)') 'c fixture header line 2'
+      WRITE(u,'(A)') ''
+      WRITE(u,'(A)') 'c  lambda    nr      ni'
+      WRITE(u,'(A)') ''
+      WRITE(u,'(A)') ' 0.40  1.50  1.0e-2'
+      WRITE(u,'(A)') ' 0.60  1.60  2.0e-2'
+      CLOSE(u)
+
+      cval = table_lookup(TRIM(tmpfile), 0.50_SHR_KIND_R8)
+      CALL assert_real('table_lookup nr @0.50', REAL(cval,SHR_KIND_R8),  1.55_SHR_KIND_R8,  np, nf)
+      CALL assert_real('table_lookup ni @0.50', AIMAG(cval),            -0.015_SHR_KIND_R8, np, nf)
+
+      OPEN(NEWUNIT=u, FILE=TRIM(tmpfile), STATUS='OLD')
+      CLOSE(u, STATUS='DELETE')
+   END SUBROUTINE test_table_lookup
 
 END PROGRAM aerotab_config_test

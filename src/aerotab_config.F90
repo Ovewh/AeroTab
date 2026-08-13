@@ -27,7 +27,8 @@ MODULE aerotab_config
              cfg_ifbc1,   cfg_ifbc2,   &
              cfg_ifaq1,   cfg_ifaq2,   &
              cfg_log_level,             &
-             cfg_number_median_radius, cfg_sigma
+             cfg_number_median_radius, cfg_sigma, &
+             cfg_rad_bc_ni, cfg_rad_oc_ni, cfg_rad_du_ni
 
    !----------------------------------------------------------------------------
    ! Derived types for complex configurations
@@ -140,6 +141,15 @@ MODULE aerotab_config
          1.80_SHR_KIND_R8, 1.80_SHR_KIND_R8, 1.80_SHR_KIND_R8,           & ! 11-13
          1.80_SHR_KIND_R8 /)                                                 ! 14
 
+   ! AeroCom MMPPE optics perturbation: target imaginary refractive index at
+   ! the 0.55 um reference wavelength for BC, OC and dust. A negative
+   ! (sentinel) value means "no override, use the input/*.inp table as-is" —
+   ! the whole spectral table is then scaled uniformly so its 0.55 um value
+   ! matches the requested target, preserving the table's spectral shape.
+   REAL(SHR_KIND_R8) :: cfg_rad_bc_ni = -1.0_SHR_KIND_R8
+   REAL(SHR_KIND_R8) :: cfg_rad_oc_ni = -1.0_SHR_KIND_R8
+   REAL(SHR_KIND_R8) :: cfg_rad_du_ni = -1.0_SHR_KIND_R8
+
    ! Loop bounds for the look-up table index loops
    INTEGER(SHR_KIND_IN) :: cfg_irelh1  = 1,  cfg_irelh2  = 10
    INTEGER(SHR_KIND_IN) :: cfg_ifombg1 = 1,  cfg_ifombg2 = 6
@@ -176,6 +186,8 @@ MODULE aerotab_config
 
    NAMELIST /mode_size_params/ cfg_number_median_radius, cfg_sigma
 
+   NAMELIST /optics_perturbation/ cfg_rad_bc_ni, cfg_rad_oc_ni, cfg_rad_du_ni
+
 CONTAINS
 
    !----------------------------------------------------------------------------
@@ -208,6 +220,7 @@ CONTAINS
          READ(UNIT=nml_unit, NML=bin_parameters,        IOSTAT=ios)
          READ(UNIT=nml_unit, NML=hygroscopicity_params, IOSTAT=ios)
          READ(UNIT=nml_unit, NML=mode_size_params,      IOSTAT=ios)
+         READ(UNIT=nml_unit, NML=optics_perturbation,   IOSTAT=ios)
          READ(UNIT=nml_unit, NML=file_paths,            IOSTAT=ios)
          READ(UNIT=nml_unit, NML=kcomp_selection,       IOSTAT=ios)
          READ(UNIT=nml_unit, NML=loop_bounds,           IOSTAT=ios)
@@ -296,6 +309,11 @@ CONTAINS
       WRITE(out_unit, *) '  ifac:   ', cfg_ifac1,   ' -', cfg_ifac2
       WRITE(out_unit, *) '  ifbc:   ', cfg_ifbc1,   ' -', cfg_ifbc2
       WRITE(out_unit, *) '  ifaq:   ', cfg_ifaq1,   ' -', cfg_ifaq2
+
+      WRITE(out_unit, *) 'AeroCom MMPPE optics perturbation (0.55 um target ni, <0 = table default):'
+      WRITE(out_unit, *) '  rad_bc_ni = ', cfg_rad_bc_ni
+      WRITE(out_unit, *) '  rad_oc_ni = ', cfg_rad_oc_ni
+      WRITE(out_unit, *) '  rad_du_ni = ', cfg_rad_du_ni
 
       WRITE(out_unit, *) 'Log level: ', cfg_log_level
 
